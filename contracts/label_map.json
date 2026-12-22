@@ -1,0 +1,84 @@
+{
+  "schema_version": "2.0.0",
+  "description": "Canonical binary and family-level multiclass label taxonomy. Preserves raw labels; never infers unrelated attack classes (e.g. phishing/ransomware) from network-only flows.",
+  "canonical_families": [
+    "Benign",
+    "DDoS",
+    "DoS",
+    "Mirai",
+    "Reconnaissance",
+    "Spoofing",
+    "BruteForce",
+    "WebInjection",
+    "Ransomware",
+    "Backdoor",
+    "Unsupported"
+  ],
+  "binary_map": {
+    "Benign": 0,
+    "DDoS": 1,
+    "DoS": 1,
+    "Mirai": 1,
+    "Reconnaissance": 1,
+    "Spoofing": 1,
+    "BruteForce": 1,
+    "WebInjection": 1,
+    "Ransomware": 1,
+    "Backdoor": 1,
+    "Unsupported": 1
+  },
+  "datasets": {
+    "ciciot2023": {
+      "raw_to_canonical": {
+        "BenignTraffic": "Benign",
+        "DDoS-ICMP_Flood": "DDoS",
+        "DDoS-UDP_Flood": "DDoS",
+        "DDoS-TCP_Flood": "DDoS",
+        "DDoS-PSHACK_Flood": "DDoS",
+        "DDoS-SYN_Flood": "DDoS",
+        "DDoS-RSTFINFlood": "DDoS",
+        "DDoS-SynonymousIP_Flood": "DDoS",
+        "DDoS-ACK_Fragmentation": "DDoS",
+        "DDoS-UDP_Fragmentation": "DDoS",
+        "DDoS-ICMP_Fragmentation": "DDoS",
+        "DDoS-SlowLoris": "DDoS",
+        "DDoS-HTTP_Flood": "DDoS",
+        "DoS-UDP_Flood": "DoS",
+        "DoS-TCP_Flood": "DoS",
+        "DoS-SYN_Flood": "DoS",
+        "DoS-HTTP_Flood": "DoS",
+        "Mirai-greeth_flood": "Mirai",
+        "Mirai-udpplain": "Mirai",
+        "Mirai-greip_flood": "Mirai",
+        "Recon-HostDiscovery": "Reconnaissance",
+        "Recon-OSScan": "Reconnaissance",
+        "Recon-PortScan": "Reconnaissance",
+        "Recon-PingSweep": "Reconnaissance",
+        "VulnerabilityScan": "Reconnaissance",
+        "MITM-ArpSpoofing": "Spoofing",
+        "DNS_Spoofing": "Spoofing",
+        "DictionaryBruteForce": "BruteForce",
+        "SqlInjection": "WebInjection",
+        "CommandInjection": "WebInjection",
+        "XSS": "WebInjection",
+        "BrowserHijacking": "WebInjection",
+        "Backdoor_Malware": "Backdoor",
+        "Uploading_Attack": "WebInjection"
+      }
+    },
+    "ton_iot_network": {
+      "raw_to_canonical": {
+        "normal": "Benign",
+        "ddos": "DDoS",
+        "dos": "DoS",
+        "scanning": "Reconnaissance",
+        "mitm": "Spoofing",
+        "password": "BruteForce",
+        "injection": "WebInjection",
+        "xss": "WebInjection",
+        "ransomware": "Ransomware",
+        "backdoor": "Backdoor"
+      }
+    }
+  }
+}

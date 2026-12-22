@@ -1,0 +1,97 @@
+{
+  "seed": 42,
+  "split_strategy": "DeterministicGroupHashSplit(group_id, 65/15/10/10)",
+  "grouping_warning": null,
+  "rows_before_dedup": 46776700,
+  "rows_after_dedup": 14409804,
+  "leakage_audit": {
+    "cross_split_duplicate_hashes": 0,
+    "cross_split_group_overlaps": 0,
+    "passed": true
+  },
+  "train_only_medians": {
+    "flow_duration": null,
+    "header_length": 19.760000228881836,
+    "protocol_type": 6.0,
+    "rate": 9116.6650390625,
+    "srate": null,
+    "drate": null,
+    "fin_flag_number": 0.0,
+    "syn_flag_number": 0.0,
+    "rst_flag_number": 0.0,
+    "psh_flag_number": 0.0,
+    "ack_flag_number": 0.009999999776482582,
+    "syn_count": 0.0,
+    "ack_count": 1.0,
+    "fin_count": 0.0,
+    "rst_count": 0.0,
+    "tot_sum": 6045.0,
+    "min_pkt_len": 60.0,
+    "max_pkt_len": 150.0,
+    "avg_pkt_len": 61.459999084472656,
+    "std_pkt_len": 6.300000190734863,
+    "iat": 0.00011214018013561144,
+    "number_packets": 100.0,
+    "tcp": 0.800000011920929,
+    "udp": 0.009999999776482582,
+    "icmp": 0.0,
+    "http": 0.0,
+    "https": 0.0,
+    "dns": 0.0,
+    "ssh": 0.0,
+    "arp": 0.0
+  },
+  "splits": {
+    "train": {
+      "path": "train.parquet",
+      "rows": 9961057,
+      "sha256": "BFBB56FDFF2586C68102CF5C35D43AD33EA7C7E057E8AC92501A5DB5C49C65F9",
+      "class_counts": {
+        "Backdoor": 3211,
+        "Benign": 291077,
+        "WebInjection": 14741,
+        "DDoS": 5526684,
+        "Spoofing": 443454,
+        "BruteForce": 13033,
+        "DoS": 2010283,
+        "Mirai": 1123496,
+        "Reconnaissance": 535078
+      }
+    },
+    "validation": {
+      "path": "validation.parquet",
+      "rows": 1363733,
+      "sha256": "B9E464FC696F2C131FBC3C51CE59D1CF6CFEC3109E860C83086BBB1A87C55937",
+      "class_counts": {
+        "Benign": 128268,
+        "WebInjection": 6556,
+        "DDoS": 846645,
+        "DoS": 195406,
+        "Mirai": 186858
+      }
+    },
+    "calibration": {
+      "path": "calibration.parquet",
+      "rows": 1480775,
+      "sha256": "011690EFC4D6C72F589CA72EF0CE36E6679AE30D0787FA6B6CB429A88CD7F307",
+      "class_counts": {
+        "Benign": 307104,
+        "DDoS": 774866,
+        "DoS": 292700,
+        "Mirai": 106105
+      }
+    },
+    "test": {
+      "path": "test.parquet",
+      "rows": 1604239,
+      "sha256": "66C57761A7D93244061EB427A16A2D32229ADA83A6BD663F15B9963A197303F3",
+      "class_counts": {
+        "Benign": 359319,
+        "DDoS": 680988,
+        "DoS": 165410,
+        "Mirai": 266091,
+        "Reconnaissance": 132431
+      }
+    }
+  }
+}

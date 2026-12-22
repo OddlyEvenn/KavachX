@@ -1,0 +1,6 @@
+dataset: ciciot2023
+source_url: "https://www.unb.ca/cic/datasets/iotdataset-2023.html"
+license: "Academic Research / UNB CIC Redistribution Policy (Cite Neto et al., Sensors 2023)"
+chunk_size: 100000
+max_chunks: null
+expected_checksums: {}

@@ -1,0 +1,11 @@
+Primary Dataset: CICIoT2023 (UNB Canadian Institute for Cybersecurity)
+Official URL: https://www.unb.ca/cic/datasets/iotdataset-2023.html
+License: Free for academic research & educational use (cite Neto et al., Sensors 2023)
+
+External Evaluation Dataset (Optional / Separate Run): TON_IoT Network Track (UNSW Canberra)
+Official URL: https://research.unsw.edu.au/projects/toniot-datasets
+License: CC BY 4.0
+
+Instructions:
+1. Download the official CSV files from UNB CIC and upload/stage them into your miniHPC dataset mount ($DATA_DIR).
+2. Both Job-1 (smoke) and Job-2 (full prepare) use this exact same staged dataset and the same codebase.

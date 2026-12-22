@@ -1,0 +1,72 @@
+{
+  "schema_version": "2.0.0",
+  "description": "KavachX V2 canonical feature contracts separated by telemetry track (network, host, sensor). Unobservable features are explicitly excluded per track rather than zero-filled.",
+  "tracks": {
+    "network": {
+      "description": "Bidirectional network flow features observable in CICIoT2023, TON_IoT network track, and live flow collectors (Zeek/CICFlowMeter/eBPF).",
+      "window_definition": "flow_lifetime_or_sliding_60s",
+      "missingness_policy": "reject_required_or_train_median_impute",
+      "dropped_identifiers_and_proxies": [
+        "src_ip",
+        "dst_ip",
+        "src_mac",
+        "dst_mac",
+        "flow_id",
+        "timestamp",
+        "capture_id",
+        "ts"
+      ],
+      "features": [
+        { "name": "flow_duration", "type": "float64", "unit": "seconds", "min": 0.0, "required": true, "offline_source": "CICIoT2023:flow_duration / TON_IoT:duration", "live_collector_source": "flow_end_ts - flow_start_ts" },
+        { "name": "header_length", "type": "float64", "unit": "bytes", "min": 0.0, "required": false, "offline_source": "CICIoT2023:Header_Length", "live_collector_source": "ip_tcp_header_bytes_sum" },
+        { "name": "protocol_type", "type": "int64", "unit": "iana_proto_id", "min": 0, "max": 255, "required": true, "offline_source": "CICIoT2023:Protocol Type / TON_IoT:proto", "live_collector_source": "ip_proto_num" },
+        { "name": "rate", "type": "float64", "unit": "packets_per_sec", "min": 0.0, "required": true, "offline_source": "CICIoT2023:Rate", "live_collector_source": "total_packets / max(flow_duration, 1e-6)" },
+        { "name": "srate", "type": "float64", "unit": "packets_per_sec", "min": 0.0, "required": false, "offline_source": "CICIoT2023:Srate", "live_collector_source": "src_packets / max(flow_duration, 1e-6)" },
+        { "name": "drate", "type": "float64", "unit": "packets_per_sec", "min": 0.0, "required": false, "offline_source": "CICIoT2023:Drate", "live_collector_source": "dst_packets / max(flow_duration, 1e-6)" },
+        { "name": "fin_flag_number", "type": "float64", "unit": "count_or_flag", "min": 0.0, "required": true, "offline_source": "CICIoT2023:fin_flag_number", "live_collector_source": "tcp_fin_flag_indicator" },
+        { "name": "syn_flag_number", "type": "float64", "unit": "count_or_flag", "min": 0.0, "required": true, "offline_source": "CICIoT2023:syn_flag_number", "live_collector_source": "tcp_syn_flag_indicator" },
+        { "name": "rst_flag_number", "type": "float64", "unit": "count_or_flag", "min": 0.0, "required": true, "offline_source": "CICIoT2023:rst_flag_number", "live_collector_source": "tcp_rst_flag_indicator" },
+        { "name": "psh_flag_number", "type": "float64", "unit": "count_or_flag", "min": 0.0, "required": false, "offline_source": "CICIoT2023:psh_flag_number", "live_collector_source": "tcp_psh_flag_indicator" },
+        { "name": "ack_flag_number", "type": "float64", "unit": "count_or_flag", "min": 0.0, "required": true, "offline_source": "CICIoT2023:ack_flag_number", "live_collector_source": "tcp_ack_flag_indicator" },
+        { "name": "syn_count", "type": "float64", "unit": "packets", "min": 0.0, "required": true, "offline_source": "CICIoT2023:syn_count", "live_collector_source": "flow_syn_packet_count" },
+        { "name": "ack_count", "type": "float64", "unit": "packets", "min": 0.0, "required": true, "offline_source": "CICIoT2023:ack_count", "live_collector_source": "flow_ack_packet_count" },
+        { "name": "fin_count", "type": "float64", "unit": "packets", "min": 0.0, "required": false, "offline_source": "CICIoT2023:fin_count", "live_collector_source": "flow_fin_packet_count" },
+        { "name": "rst_count", "type": "float64", "unit": "packets", "min": 0.0, "required": false, "offline_source": "CICIoT2023:rst_count", "live_collector_source": "flow_rst_packet_count" },
+        { "name": "tot_sum", "type": "float64", "unit": "bytes", "min": 0.0, "required": true, "offline_source": "CICIoT2023:Tot sum / TON_IoT:src_bytes+dst_bytes", "live_collector_source": "flow_total_bytes" },
+        { "name": "min_pkt_len", "type": "float64", "unit": "bytes", "min": 0.0, "required": false, "offline_source": "CICIoT2023:Min", "live_collector_source": "flow_min_packet_bytes" },
+        { "name": "max_pkt_len", "type": "float64", "unit": "bytes", "min": 0.0, "required": false, "offline_source": "CICIoT2023:Max", "live_collector_source": "flow_max_packet_bytes" },
+        { "name": "avg_pkt_len", "type": "float64", "unit": "bytes", "min": 0.0, "required": true, "offline_source": "CICIoT2023:AVG", "live_collector_source": "flow_total_bytes / max(number_packets, 1)" },
+        { "name": "std_pkt_len", "type": "float64", "unit": "bytes", "min": 0.0, "required": false, "offline_source": "CICIoT2023:Std", "live_collector_source": "flow_packet_bytes_stddev" },
+        { "name": "iat", "type": "float64", "unit": "seconds", "min": 0.0, "required": true, "offline_source": "CICIoT2023:IAT", "live_collector_source": "mean_inter_arrival_time_sec" },
+        { "name": "number_packets", "type": "float64", "unit": "packets", "min": 0.0, "required": true, "offline_source": "CICIoT2023:Number / TON_IoT:src_pkts+dst_pkts", "live_collector_source": "flow_total_packets" },
+        { "name": "tcp", "type": "int64", "unit": "boolean_0_1", "min": 0, "max": 1, "required": false, "offline_source": "CICIoT2023:TCP", "live_collector_source": "protocol_type == 6" },
+        { "name": "udp", "type": "int64", "unit": "boolean_0_1", "min": 0, "max": 1, "required": false, "offline_source": "CICIoT2023:UDP", "live_collector_source": "protocol_type == 17" },
+        { "name": "icmp", "type": "int64", "unit": "boolean_0_1", "min": 0, "max": 1, "required": false, "offline_source": "CICIoT2023:ICMP", "live_collector_source": "protocol_type == 1" },
+        { "name": "http", "type": "int64", "unit": "boolean_0_1", "min": 0, "max": 1, "required": false, "offline_source": "CICIoT2023:HTTP", "live_collector_source": "dst_port == 80 or service == 'http'" },
+        { "name": "https", "type": "int64", "unit": "boolean_0_1", "min": 0, "max": 1, "required": false, "offline_source": "CICIoT2023:HTTPS", "live_collector_source": "dst_port == 443 or service == 'ssl'" },
+        { "name": "dns", "type": "int64", "unit": "boolean_0_1", "min": 0, "max": 1, "required": false, "offline_source": "CICIoT2023:DNS", "live_collector_source": "dst_port == 53 or service == 'dns'" },
+        { "name": "ssh", "type": "int64", "unit": "boolean_0_1", "min": 0, "max": 1, "required": false, "offline_source": "CICIoT2023:SSH", "live_collector_source": "dst_port == 22 or service == 'ssh'" },
+        { "name": "arp", "type": "int64", "unit": "boolean_0_1", "min": 0, "max": 1, "required": false, "offline_source": "CICIoT2023:ARP", "live_collector_source": "ethertype == 0x0806" }
+      ]
+    },
+    "host": {
+      "description": "Host-level OS audit telemetry (reserved for Phase 6 TON_IoT Linux/Windows tracks). Not populated from network-only flows.",
+      "window_definition": "host_sample_interval_sec",
+      "missingness_policy": "track_disabled_unless_host_agent_present",
+      "features": [
+        { "name": "process_count", "type": "int64", "unit": "count", "min": 0, "required": false, "offline_source": "TON_IoT:linux_process", "live_collector_source": "os_agent_ps" },
+        { "name": "disk_write_rate", "type": "float64", "unit": "bytes_per_sec", "min": 0.0, "required": false, "offline_source": "TON_IoT:linux_disk", "live_collector_source": "os_agent_iostat" },
+        { "name": "memory_usage_mb", "type": "float64", "unit": "megabytes", "min": 0.0, "required": false, "offline_source": "TON_IoT:linux_memory", "live_collector_source": "os_agent_meminfo" }
+      ]
+    },
+    "sensor": {
+      "description": "Physical CPS/ICS sensor telemetry (reserved for Phase 6 SWaT/WADI/Edge-IIoTset).",
+      "window_definition": "plc_scan_cycle_sec",
+      "missingness_policy": "track_disabled_unless_plc_telemetry_present",
+      "features": [
+        { "name": "sensor_value", "type": "float64", "unit": "domain_unit", "required": false, "offline_source": "SWaT/WADI/TON_IoT_IoT", "live_collector_source": "modbus_opcua_tag" },
+        { "name": "actuator_state", "type": "int64", "unit": "enum_0_1_2", "min": 0, "max": 2, "required": false, "offline_source": "SWaT/WADI", "live_collector_source": "plc_coil_state" }
+      ]
+    }
+  }
+}
