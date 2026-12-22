@@ -21,28 +21,47 @@ const Alerts = () => {
     const [expandedAlerts, setExpandedAlerts] = useState(new Set());
 
     useEffect(() => {
-        fetchAlerts();
+        const controller = new AbortController();
+        fetchAlerts(controller.signal);
+        return () => controller.abort();
     }, []);
 
-    // Auto-refresh alerts every 2 seconds
+    // Auto-refresh alerts every 2 seconds (skipped when tab is hidden)
     useEffect(() => {
+        let controller = new AbortController();
         const interval = setInterval(() => {
-            api.get('/alerts').then(response => {
-                setAlerts(response.data.alerts);
-            }).catch(error => console.error('Error refreshing alerts:', error));
+            if (document.hidden) return;
+            controller.abort();
+            controller = new AbortController();
+            api.get('/alerts', { signal: controller.signal })
+                .then(response => {
+                    setAlerts(response.data.alerts);
+                })
+                .catch(error => {
+                    if (error.name !== 'CanceledError' && error.code !== 'ERR_CANCELED') {
+                        console.error('Error refreshing alerts:', error);
+                    }
+                });
         }, 2000);
-        return () => clearInterval(interval);
+        return () => {
+            clearInterval(interval);
+            controller.abort();
+        };
     }, []);
 
-    const fetchAlerts = async () => {
+    const fetchAlerts = async (signal) => {
         setLoading(true);
         try {
-            const response = await api.get('/alerts');
+            const response = await api.get('/alerts', { signal });
             setAlerts(response.data.alerts);
         } catch (error) {
-            console.error('Error fetching alerts:', error);
+            if (error.name !== 'CanceledError' && error.code !== 'ERR_CANCELED') {
+                console.error('Error fetching alerts:', error);
+            }
         } finally {
-            setLoading(false);
+            if (!signal?.aborted) {
+                setLoading(false);
+            }
         }
     };
 

@@ -32,8 +32,10 @@ const autoResolveAlert = async (alertId, severity) => {
 
 export const createAlert = async (alertData) => {
     const { sector, type, severity, score, explanation, metadata } = alertData;
-    // If severity is null (Normal attack type), default mapping to 'LOW' to satisfy NOT NULL DB constraint
-    const normalizedSeverity = severity === null ? 'LOW' : (severity?.toUpperCase() || 'LOW');
+    if (!severity || severity.toUpperCase() === 'NONE') {
+        return { success: true, skipped: true, reason: 'Non-threat / normal event' };
+    }
+    const normalizedSeverity = severity.toUpperCase();
 
     try {
         const queryText = `

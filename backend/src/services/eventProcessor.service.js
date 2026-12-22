@@ -123,38 +123,42 @@ export const processEvent = async (event) => {
         console.log(`[Processor] ML Result: attack_detected=${analysis.attack_detected}, type=${analysis.attack_type}, severity=${analysis.severity}, risk=${analysis.risk_score}`);
 
         // ── Step 6: Build alert from ML output (no hardcoded overrides) ────────
-        // severity comes directly from the ML model as 'High', 'Medium', or 'Low'
-        // and is null for normal (non-attack) traffic.
-        const mlSeverity = analysis.severity
+        // Normal classified events and degraded ML states have null severity
+        // and MUST NOT create threat alerts.
+        const isThreat = Boolean(analysis.attack_detected) && analysis.attack_type !== 'Normal' && !analysis.degraded;
+        const mlSeverity = isThreat && analysis.severity && analysis.severity.toLowerCase() !== 'none'
             ? analysis.severity.toUpperCase()
             : null;
 
-        const alertType = analysis.attack_type !== 'Normal'
+        const alertType = isThreat
             ? `ML_${analysis.attack_type.toUpperCase()}`
-            : 'ML_NORMAL';
+            : (analysis.degraded ? analysis.attack_type : 'ML_NORMAL');
 
-        // Always create an alert so every event is tracked; Normal traffic has null severity.
-        console.log(`[Processor] Step 6: Creating alert... Type: ${alertType}, Severity: ${mlSeverity ?? 'NULL (Normal)'}`);
-        try {
-            const alertResult = await createAlert({
-                sector,
-                type:        alertType,
-                severity:    mlSeverity,
-                score:       parseFloat(analysis.confidence   ?? 0),
-                confidence:  parseFloat(analysis.confidence   ?? 0),
-                explanation: analysis.explanation,
-                metadata: {
-                    ...metadata,
-                    ml_features:  mlFeatures,
-                    context: {
-                        event_rate_60s: eventRate60s,
-                    },
-                    ml_response:  analysis,
-                }
-            });
-            console.log(`[Processor] Alert creation result:`, alertResult.success ? 'Success' : 'Failed');
-        } catch (alertErr) {
-            console.error('[Processor] Alert Creation Failed (Non-blocking):', alertErr.message);
+        if (isThreat && mlSeverity) {
+            console.log(`[Processor] Step 6: Creating threat alert... Type: ${alertType}, Severity: ${mlSeverity}`);
+            try {
+                const alertResult = await createAlert({
+                    sector,
+                    type:        alertType,
+                    severity:    mlSeverity,
+                    score:       parseFloat(analysis.confidence   ?? 0),
+                    confidence:  parseFloat(analysis.confidence   ?? 0),
+                    explanation: analysis.explanation,
+                    metadata: {
+                        ...metadata,
+                        ml_features:  mlFeatures,
+                        context: {
+                            event_rate_60s: eventRate60s,
+                        },
+                        ml_response:  analysis,
+                    }
+                });
+                console.log(`[Processor] Alert creation result:`, alertResult.success ? 'Success' : 'Failed');
+            } catch (alertErr) {
+                console.error('[Processor] Alert Creation Failed (Non-blocking):', alertErr.message);
+            }
+        } else {
+            console.log(`[Processor] Step 6: Skipping alert creation for ${alertType} (non-threat / degraded)`);
         }
 
         console.log(`[Processor] SUCCESS: Pipeline complete for event ID: ${storedEvent?.id || 'N/A'}`);

@@ -47,6 +47,12 @@ export const getAlertById = async (req, res) => {
         const alert = rows[0];
 
         if (!alert) return res.status(404).json({ success: false, message: 'Alert not found' });
+
+        if (req.user.role === 'SECTOR_OWNER' && req.user.sector &&
+            alert.sector?.toUpperCase() !== req.user.sector.toUpperCase()) {
+            return res.status(403).json({ success: false, message: 'Access denied for this sector' });
+        }
+
         res.json({ success: true, alert });
     } catch (error) {
         res.status(404).json({ success: false, message: 'Alert not found' });
@@ -55,14 +61,28 @@ export const getAlertById = async (req, res) => {
 
 export const resolveAlert = async (req, res) => {
     const { id } = req.params;
-    const { notes } = req.body;
+    const { notes } = req.body || {};
 
-    const result = await alertService.resolveAlert(id, { notes, userId: req.user.id });
+    try {
+        if (req.user.role === 'SECTOR_OWNER' && req.user.sector) {
+            const { rows } = await pool.query('SELECT sector FROM alerts WHERE id = $1', [id]);
+            if (rows.length === 0) {
+                return res.status(404).json({ success: false, message: 'Alert not found' });
+            }
+            if (rows[0].sector?.toUpperCase() !== req.user.sector.toUpperCase()) {
+                return res.status(403).json({ success: false, message: 'Access denied for this sector' });
+            }
+        }
 
-    if (result.success) {
-        res.json({ success: true, message: 'Alert resolved', alert: result.alert });
-    } else {
-        res.status(500).json({ success: false, message: result.error });
+        const result = await alertService.resolveAlert(id, { notes, userId: req.user.id });
+
+        if (result.success) {
+            res.json({ success: true, message: 'Alert resolved', alert: result.alert });
+        } else {
+            res.status(500).json({ success: false, message: result.error });
+        }
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
     }
 };
 

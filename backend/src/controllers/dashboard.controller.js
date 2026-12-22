@@ -50,13 +50,13 @@ export const getDashboardData = async (req, res) => {
             sectorParam ? [sectorParam] : []
         );
 
-        // 6. Sector health
+        // 6. Sector health (scoped for SECTOR_OWNER)
         const sectorHealthQuery = pool.query(
             `SELECT sector, COUNT(*) FILTER (WHERE status = 'ACTIVE') as active_count, COUNT(*) as total_count
              FROM alerts 
-             WHERE created_at > $1
+             WHERE created_at > $1${sectorParam ? ' AND sector = $2' : ''}
              GROUP BY sector`,
-            [since24h]
+            sectorParam ? [since24h, sectorParam] : [since24h]
         );
 
         // 7. Recent alerts feed (top 12)
@@ -212,13 +212,22 @@ export const getDashboardData = async (req, res) => {
  * Emails the sector intelligence dossier to the sector owner.
  */
 export const emailDossier = async (req, res) => {
-    const { sectorId, sectorName, health, risk, incidents } = req.body;
+    const { sectorId } = req.body || {};
+
+    if (!sectorId || typeof sectorId !== 'string') {
+        return res.status(400).json({ success: false, message: 'Valid sectorId is required' });
+    }
+
+    if (req.user?.role === 'SECTOR_OWNER' && req.user.sector &&
+        String(sectorId).toUpperCase() !== String(req.user.sector).toUpperCase()) {
+        return res.status(403).json({ success: false, message: 'Access denied for this sector' });
+    }
 
     try {
         // Find the sector owner's email from the users table
         const ownerQuery = `
             SELECT email, name FROM users
-            WHERE role = 'SECTOR_OWNER' AND UPPER(sector) = UPPER($1) AND is_verified = true
+            WHERE role = 'SECTOR_OWNER' AND UPPER(sector) = UPPER($1) AND is_verified = true AND is_active = true
             LIMIT 1
         `;
         const { rows } = await pool.query(ownerQuery, [sectorId]);
@@ -229,6 +238,21 @@ export const emailDossier = async (req, res) => {
                 message: `No verified sector owner found for sector: ${sectorId}`
             });
         }
+
+        // Compute dossier metrics server-side from alerts (never trust client-supplied values)
+        const statsQuery = `
+            SELECT
+                COUNT(*) FILTER (WHERE status = 'ACTIVE') AS active_incidents,
+                COUNT(*) FILTER (WHERE status = 'ACTIVE' AND severity = 'HIGH') AS high_active
+            FROM alerts
+            WHERE UPPER(sector) = UPPER($1) AND created_at > NOW() - INTERVAL '24 hours'
+        `;
+        const { rows: statRows } = await pool.query(statsQuery, [sectorId]);
+        const incidents = parseInt(statRows[0]?.active_incidents || '0', 10);
+        const highActive = parseInt(statRows[0]?.high_active || '0', 10);
+        const health = Math.max(0, 100 - highActive * 20 - Math.max(0, incidents - highActive) * 5);
+        const risk = highActive > 0 ? 'HIGH' : incidents > 2 ? 'MEDIUM' : 'LOW';
+        const sectorName = String(sectorId).toUpperCase();
 
         const ownerEmail = rows[0].email;
         const result = await sendDossierEmail(ownerEmail, { sectorName, health, risk, incidents });

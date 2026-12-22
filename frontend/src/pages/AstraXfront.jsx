@@ -105,40 +105,55 @@ export default function AstraXfront() {
     const [sseStatus,  setSseStatus]  = useState('disconnected');
     const [isConsoleMin, setIsConsoleMin] = useState(false);
 
-    const intervalRef  = useRef(null);
-    const logEndRef    = useRef(null);
-    const eventSrcRef  = useRef(null);
-    const sentCountRef = useRef(0);
+    const intervalRef       = useRef(null);
+    const logEndRef         = useRef(null);
+    const eventSrcRef       = useRef(null);
+    const reconnectTimerRef = useRef(null);
+    const sentCountRef      = useRef(0);
 
     useEffect(() => {
         if (!isConsoleMin) logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [logs, isConsoleMin]);
 
     useEffect(() => {
-        connectSSE();
-        return () => { eventSrcRef.current?.close(); };
-    }, []);
+        let isMounted = true;
 
-    const connectSSE = () => {
-        setSseStatus('disconnected');
-        const es = new EventSource(`${BACKEND_URL}/api/simulator/logs`);
-        eventSrcRef.current = es;
-        es.onopen = () => setSseStatus('connected');
-        es.onmessage = (e) => {
-            try {
-                const entry = JSON.parse(e.data);
-                setLogs(prev => {
-                    const next = [...prev, entry];
-                    return next.length > 500 ? next.slice(-500) : next;
-                });
-            } catch (_) {}
+        const connectSSE = () => {
+            if (!isMounted) return;
+            setSseStatus('disconnected');
+            const es = new EventSource(`${BACKEND_URL}/api/simulator/logs`);
+            eventSrcRef.current = es;
+            es.onopen = () => {
+                if (isMounted) setSseStatus('connected');
+            };
+            es.onmessage = (e) => {
+                if (!isMounted) return;
+                try {
+                    const entry = JSON.parse(e.data);
+                    setLogs(prev => {
+                        const next = [...prev, entry];
+                        return next.length > 500 ? next.slice(-500) : next;
+                    });
+                } catch (_) {}
+            };
+            es.onerror = () => {
+                if (isMounted) setSseStatus('error');
+                es.close();
+                if (isMounted) {
+                    clearTimeout(reconnectTimerRef.current);
+                    reconnectTimerRef.current = setTimeout(connectSSE, 3000);
+                }
+            };
         };
-        es.onerror = () => {
-            setSseStatus('error');
-            es.close();
-            setTimeout(connectSSE, 3000);
+
+        connectSSE();
+        return () => {
+            isMounted = false;
+            clearTimeout(reconnectTimerRef.current);
+            clearInterval(intervalRef.current);
+            eventSrcRef.current?.close();
         };
-    };
+    }, []);
 
     const fireEvent = useCallback(async () => {
         const features = buildPayload(attackType, sector, severityProfile);
@@ -174,6 +189,7 @@ export default function AstraXfront() {
     }, [attackType, sector, severityProfile, totalBursts]);
 
     const launch = useCallback(() => {
+        clearInterval(intervalRef.current);
         setSent(0);
         setFailed(0);
         sentCountRef.current = 0;

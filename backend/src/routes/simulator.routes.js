@@ -1,19 +1,21 @@
 import express from 'express';
 import logBroadcaster from '../utils/logBroadcaster.js';
+import { protect, isAdmin } from '../middleware/auth.middleware.js';
+import corsOptions from '../config/cors.js';
 
 const router = express.Router();
 
 /**
  * GET /api/simulator/logs
- * Server-Sent Events stream — pushes live backend log lines to AstraXfront.
- * No authentication required (dev/demo tool).
+ * Server-Sent Events stream — pushes live backend log lines to authorized admins.
  */
-router.get('/logs', (req, res) => {
+router.get('/logs', protect, isAdmin, (req, res) => {
     // SSE headers
     res.setHeader('Content-Type',  'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection',    'keep-alive');
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Origin', corsOptions.origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.flushHeaders();
 
     // Send a welcome ping so the client knows the stream is alive

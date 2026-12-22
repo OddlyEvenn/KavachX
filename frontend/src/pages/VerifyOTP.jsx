@@ -22,11 +22,11 @@ const VerifyOTP = () => {
         setLoading(true);
         setError('');
         try {
-            await verifyOTP({ email, otp, purpose });
+            const data = await verifyOTP({ email, otp, purpose });
             if (purpose === 'REGISTER') {
                 navigate('/login', { state: { message: 'Account verified! You can now login.' } });
             } else {
-                navigate('/reset-password', { state: { email, otp } });
+                navigate('/reset-password', { state: { resetToken: data?.resetToken || '', email } });
             }
         } catch (err) {
             setError(err.response?.data?.message || 'Verification failed');

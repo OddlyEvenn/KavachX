@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { RefreshCw, Lock, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
 
@@ -11,7 +11,8 @@ const ResetPassword = () => {
     const [loading, setLoading] = useState(false);
     const { resetPassword } = useAuth();
     const [searchParams] = useSearchParams();
-    const token = searchParams.get('token');
+    const location = useLocation();
+    const token = searchParams.get('token') || location.state?.resetToken || '';
     const navigate = useNavigate();
 
     useEffect(() => {

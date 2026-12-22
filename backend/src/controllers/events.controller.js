@@ -5,17 +5,24 @@ export const ingestEvent = async (req, res) => {
     // Note: `severity` is intentionally NOT destructured from req.body.
     // Severity categorization (High / Medium / Low) is determined exclusively
     // by the ML model. External clients should not and cannot override it.
-    const { sector, type, metadata } = req.body;
+    const { sector, type, metadata } = req.body || {};
 
-    if (!sector || !type) {
+    if (!sector || typeof sector !== 'string' || !type || typeof type !== 'string') {
         return res.status(400).json({
             success: false,
-            message: 'Missing required event fields: sector, type'
+            message: 'Missing or invalid required event fields: sector, type'
         });
     }
 
-    const remoteIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
-    const enhancedMetadata = { ip: remoteIp, ...metadata };
+    const peerIp = req.ip || req.socket?.remoteAddress || '127.0.0.1';
+    const safeMetadata = metadata && typeof metadata === 'object' && !Array.isArray(metadata) ? metadata : {};
+    // Keep authenticated peer IP separate from any sensor-reported IP so metadata cannot spoof peer identity
+    const enhancedMetadata = {
+        ...safeMetadata,
+        reported_ip: safeMetadata.ip || null,
+        peer_ip: peerIp,
+        ip: peerIp
+    };
 
     const result = await eventProcessor.processEvent({
         sector,

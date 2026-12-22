@@ -65,6 +65,14 @@ export const sendResetPasswordEmail = async (to, token) => {
   }
 };
 
+const escapeHtml = (val) =>
+  String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 export const sendAlertEmail = async (to, alertData) => {
   const fromEmail = process.env.BREVO_USER || 'alerts@cyber-resilience.com';
   const { sector, severity, type, explanation } = alertData;
@@ -79,7 +87,8 @@ export const sendAlertEmail = async (to, alertData) => {
       headers: {
         'api-key': process.env.BREVO_API_KEY,
         'Content-Type': 'application/json'
-      }
+      },
+      timeout: 8000
     });
   } catch (err) {
     console.error('❌ Alert Email failed:', err.response?.data || err.message);
@@ -88,8 +97,11 @@ export const sendAlertEmail = async (to, alertData) => {
 
 export const sendDossierEmail = async (to, sectorData) => {
   const fromEmail = process.env.BREVO_USER || 'alerts@cyber-resilience.com';
-  const { sectorName, health, risk, incidents } = sectorData;
-  const riskColor = risk === 'HIGH' ? '#ff003c' : risk === 'MEDIUM' ? '#ff9900' : '#39ff14';
+  const sectorName = escapeHtml(sectorData.sectorName);
+  const health = Number(sectorData.health) || 0;
+  const risk = escapeHtml(sectorData.risk);
+  const incidents = Number(sectorData.incidents) || 0;
+  const riskColor = sectorData.risk === 'HIGH' ? '#ff003c' : sectorData.risk === 'MEDIUM' ? '#ff9900' : '#39ff14';
   const healthColor = health > 80 ? '#39ff14' : health > 50 ? '#ff9900' : '#ff003c';
   const dateStr = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
