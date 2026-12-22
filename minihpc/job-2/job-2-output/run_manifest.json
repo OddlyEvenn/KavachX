@@ -1,0 +1,17 @@
+{
+  "task": "prepare",
+  "dataset": "ciciot2023",
+  "seed": 42,
+  "device": "cpu",
+  "threads": 28,
+  "elapsed_sec": 204.44,
+  "completed_at_utc": "2026-12-22T16:22:47.788261+00:00",
+  "adapter_stats": {
+    "dataset": "ciciot2023",
+    "groups_scanned": 309,
+    "parts_written": 628,
+    "total_rows": 46776700
+  },
+  "eda_total_rows": 46776700,
+  "leakage_audit_passed": true
+}

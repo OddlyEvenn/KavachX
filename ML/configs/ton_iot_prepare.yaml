@@ -1,0 +1,6 @@
+dataset: ton_iot_network
+source_url: "https://research.unsw.edu.au/projects/toniot-datasets"
+license: "CC BY 4.0 (UNSW Canberra Cyber Range)"
+chunk_size: 100000
+max_chunks: null
+expected_checksums: {}

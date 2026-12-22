@@ -1,0 +1,43 @@
+=== 01 / Code & data ===
+Run name:
+kavachx-p01-ciciot2023-prepare
+
+Project:
+<Select your KavachX project>
+
+Code version:
+Upload and select kavachx_p01_prepare.zip
+
+Runtime environment:
+Auto (from requirements.txt / isolated venv)
+
+Datasets (optional):
+Attach your staged CICIoT2023 dataset (mounted read-only under /data)
+
+Entrypoint argument array:
+["python", "run.py", "--task", "prepare", "--config", "configs/ciciot2023_prepare.yaml", "--data-dir", "/data", "--output-dir", "/outputs/ciciot2023", "--seed", "42", "--device", "cpu", "--threads", "28", "--resume"]
+
+
+=== 02 / Resource requirements ===
+GPUs:
+0
+
+CPU:
+1
+
+Cores:
+28
+
+RAM (GB):
+16
+(Increase to 32 if your PC allows >16 GB; otherwise 16 GB is safe with chunked 100k-row Arrow streaming)
+
+Time (dd:hh:mm:ss):
+00:03:00:00
+(Calibrate from Job-1 run_manifest.json elapsed_sec)
+
+Partition:
+batch — standard (max 24h, 2 GPUs)
+
+Advanced checkbox (set nodes and GPUs-per-PC separately, and choose a framework other than PyTorch):
+Unchecked (or check and select Python / 0 GPUs-per-PC if the UI requires GPUs >= 1 when unchecked)

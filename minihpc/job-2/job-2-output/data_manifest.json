@@ -1,0 +1,25 @@
+{
+  "dataset": "ciciot2023",
+  "source_url": "https://www.unb.ca/cic/datasets/iotdataset-2023.html",
+  "license": "Academic Research / UNB CIC Redistribution Policy (Cite Neto et al., Sensors 2023)",
+  "verified_at_utc": "2026-12-22T16:19:24.251693+00:00",
+  "file_count": 2,
+  "total_bytes": 1430290893,
+  "checksum_mismatches": [],
+  "files": [
+    {
+      "relative_path": "CSV.zip",
+      "size_bytes": 1430268604,
+      "sha256": "E211E878D2F39226EA3A854683F91AE6175B628807EE96EEECB7A04A36A28DBD",
+      "expected_sha256": null,
+      "checksum_verified": null
+    },
+    {
+      "relative_path": "kavachx_p01_prepare.zip",
+      "size_bytes": 22289,
+      "sha256": "82A9834ED52DF015FA4B2B938A325538B528FE5726575FD72BCF49C558FEBA33",
+      "expected_sha256": null,
+      "checksum_verified": null
+    }
+  ]
+}

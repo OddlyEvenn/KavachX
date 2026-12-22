@@ -1,0 +1,120 @@
+{
+  "description": "Shared golden fixtures for Python (kavachx_ml) and Node (backend) contract parity tests.",
+  "valid_network_events": [
+    {
+      "name": "benign_https_flow",
+      "payload": {
+        "flow_duration": 0.45,
+        "header_length": 120.0,
+        "protocol_type": 6,
+        "rate": 22.2,
+        "srate": 11.1,
+        "drate": 11.1,
+        "fin_flag_number": 1.0,
+        "syn_flag_number": 1.0,
+        "rst_flag_number": 0.0,
+        "psh_flag_number": 1.0,
+        "ack_flag_number": 1.0,
+        "syn_count": 1.0,
+        "ack_count": 8.0,
+        "fin_count": 1.0,
+        "rst_count": 0.0,
+        "tot_sum": 1840.0,
+        "min_pkt_len": 60.0,
+        "max_pkt_len": 512.0,
+        "avg_pkt_len": 184.0,
+        "std_pkt_len": 120.5,
+        "iat": 0.045,
+        "number_packets": 10.0,
+        "tcp": 1,
+        "udp": 0,
+        "icmp": 0,
+        "http": 0,
+        "https": 1,
+        "dns": 0,
+        "ssh": 0,
+        "arp": 0
+      },
+      "expected_valid": true
+    },
+    {
+      "name": "syn_flood_minimal_required",
+      "payload": {
+        "flow_duration": 0.01,
+        "protocol_type": 6,
+        "rate": 15000.0,
+        "fin_flag_number": 0.0,
+        "syn_flag_number": 1.0,
+        "rst_flag_number": 0.0,
+        "ack_flag_number": 0.0,
+        "syn_count": 150.0,
+        "ack_count": 0.0,
+        "tot_sum": 9000.0,
+        "avg_pkt_len": 60.0,
+        "iat": 0.00006,
+        "number_packets": 150.0
+      },
+      "expected_valid": true
+    }
+  ],
+  "invalid_network_events": [
+    {
+      "name": "missing_required_rate_and_iat",
+      "payload": {
+        "flow_duration": 1.0,
+        "protocol_type": 6
+      },
+      "expected_valid": false,
+      "expected_error_type": "missing_required"
+    },
+    {
+      "name": "negative_flow_duration",
+      "payload": {
+        "flow_duration": -1.5,
+        "protocol_type": 6,
+        "rate": 10.0,
+        "fin_flag_number": 0.0,
+        "syn_flag_number": 1.0,
+        "rst_flag_number": 0.0,
+        "ack_flag_number": 0.0,
+        "syn_count": 1.0,
+        "ack_count": 0.0,
+        "tot_sum": 60.0,
+        "avg_pkt_len": 60.0,
+        "iat": 0.1,
+        "number_packets": 1.0
+      },
+      "expected_valid": false,
+      "expected_error_type": "out_of_bounds"
+    },
+    {
+      "name": "non_numeric_protocol_type",
+      "payload": {
+        "flow_duration": 1.0,
+        "protocol_type": "TCP",
+        "rate": 10.0,
+        "fin_flag_number": 0.0,
+        "syn_flag_number": 1.0,
+        "rst_flag_number": 0.0,
+        "ack_flag_number": 0.0,
+        "syn_count": 1.0,
+        "ack_count": 0.0,
+        "tot_sum": 60.0,
+        "avg_pkt_len": 60.0,
+        "iat": 0.1,
+        "number_packets": 1.0
+      },
+      "expected_valid": false,
+      "expected_error_type": "invalid_type"
+    }
+  ],
+  "label_parity_cases": [
+    { "dataset": "ciciot2023", "raw": "BenignTraffic", "expected_family": "Benign", "expected_binary": 0 },
+    { "dataset": "ciciot2023", "raw": "DDoS-SYN_Flood", "expected_family": "DDoS", "expected_binary": 1 },
+    { "dataset": "ciciot2023", "raw": "Mirai-greeth_flood", "expected_family": "Mirai", "expected_binary": 1 },
+    { "dataset": "ciciot2023", "raw": "MITM-ArpSpoofing", "expected_family": "Spoofing", "expected_binary": 1 },
+    { "dataset": "ciciot2023", "raw": "UnknownFutureAttack", "expected_family": "Unsupported", "expected_binary": 1 },
+    { "dataset": "ton_iot_network", "raw": "normal", "expected_family": "Benign", "expected_binary": 0 },
+    { "dataset": "ton_iot_network", "raw": "ransomware", "expected_family": "Ransomware", "expected_binary": 1 }
+  ]
+}
