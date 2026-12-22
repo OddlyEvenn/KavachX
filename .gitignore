@@ -1,0 +1,42 @@
+# Dependencies & Virtual Environments
+node_modules/
+ML/venv/
+venv/
+.venv/
+env/
+
+# Python caches & test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build outputs
+dist/
+build/
+.vite/
+.cache/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+logs/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local prompt/archive working files
+KavachX_V2_All_Phases.zip
+KavachX_V2_All_Phases/
+Universal_Project_Audit_and_Innovation_Prompt.md

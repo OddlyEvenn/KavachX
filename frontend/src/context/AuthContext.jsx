@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../api/axiosInstance';
+import api, { setUnauthorizedHandler } from '../api/axiosInstance';
 
 const AuthContext = createContext();
 
@@ -8,7 +8,11 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        setUnauthorizedHandler(() => {
+            setUser(null);
+        });
         checkUser();
+        return () => setUnauthorizedHandler(null);
     }, []);
 
     const checkUser = async () => {

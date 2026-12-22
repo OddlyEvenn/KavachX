@@ -1,4 +1,6 @@
+import crypto from 'crypto';
 import pool from '../utils/db.js';
+import { hashApiKey } from '../middleware/apiKey.middleware.js';
 
 // 1. Security Thresholds
 export const getSecuritySettings = async (req, res) => {
@@ -13,13 +15,23 @@ export const getSecuritySettings = async (req, res) => {
 
 export const updateSecuritySettings = async (req, res) => {
     try {
-        const { low_threshold, medium_threshold, high_threshold, auto_response } = req.body;
+        const { low_threshold, medium_threshold, high_threshold, auto_response } = req.body || {};
+        const low = Number(low_threshold);
+        const med = Number(medium_threshold);
+        const high = Number(high_threshold);
+        if (!Number.isFinite(low) || !Number.isFinite(med) || !Number.isFinite(high) ||
+            low < 0 || low > med || med > high || high > 1) {
+            return res.status(400).json({
+                success: false,
+                message: 'Thresholds must satisfy 0 <= low <= medium <= high <= 1'
+            });
+        }
         const queryText = `
             INSERT INTO settings_security (low_threshold, medium_threshold, high_threshold, auto_response, updated_at)
             VALUES ($1, $2, $3, $4, $5)
             RETURNING *
         `;
-        const values = [low_threshold, medium_threshold, high_threshold, auto_response, new Date().toISOString()];
+        const values = [low, med, high, Boolean(auto_response), new Date().toISOString()];
         const { rows } = await pool.query(queryText, values);
         res.json({ success: true, settings: rows[0] });
     } catch (error) {
@@ -57,7 +69,7 @@ export const updateNotificationSettings = async (req, res) => {
 // 3. API Keys
 export const getApiKeys = async (req, res) => {
     try {
-        const queryText = 'SELECT * FROM api_keys ORDER BY created_at DESC';
+        const queryText = 'SELECT id, label, key_prefix, sector, is_active, created_at FROM api_keys ORDER BY created_at DESC';
         const { rows } = await pool.query(queryText);
         res.json({ success: true, keys: rows });
     } catch (error) {
@@ -67,18 +79,28 @@ export const getApiKeys = async (req, res) => {
 
 export const rotateApiKey = async (req, res) => {
     try {
-        // Deactivate all previous keys
-        await pool.query('UPDATE api_keys SET is_active = false WHERE is_active = true');
+        const sector = req.body?.sector ? String(req.body.sector).toUpperCase() : null;
+        const label = req.body?.label ? String(req.body.label).slice(0, 80) : 'Default Ingestion Key';
 
-        const newKey = 'cyber_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        // Deactivate previous keys (for the same sector if scoped, or all global keys)
+        if (sector) {
+            await pool.query('UPDATE api_keys SET is_active = false WHERE is_active = true AND sector = $1', [sector]);
+        } else {
+            await pool.query('UPDATE api_keys SET is_active = false WHERE is_active = true AND sector IS NULL');
+        }
+
+        const newKey = 'kx_' + crypto.randomBytes(32).toString('hex');
+        const keyHash = hashApiKey(newKey);
+        const keyPrefix = newKey.slice(0, 11);
+
         const queryText = `
-            INSERT INTO api_keys (key_value, label, is_active)
-            VALUES ($1, $2, $3)
-            RETURNING *
+            INSERT INTO api_keys (key_value, key_hash, key_prefix, label, sector, is_active)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING id, label, key_prefix, sector, is_active, created_at
         `;
-        const values = [newKey, 'Default Ingestion Key', true];
+        const values = ['***REDACTED***', keyHash, keyPrefix, label, sector, true];
         const { rows } = await pool.query(queryText, values);
-        res.json({ success: true, key: rows[0] });
+        res.json({ success: true, key: { ...rows[0], plaintext_key: newKey } });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }

@@ -39,6 +39,7 @@ const ParticleCanvas = () => {
             }
         }
 
+        let animationFrameId;
         const init = () => { particles = []; for (let i = 0; i < COUNT; i++) particles.push(new Particle()); };
 
         const animate = () => {
@@ -58,13 +59,16 @@ const ParticleCanvas = () => {
             }
             ctx.globalAlpha = 1;
             particles.forEach(p => { p.update(); p.draw(); });
-            requestAnimationFrame(animate);
+            animationFrameId = requestAnimationFrame(animate);
         };
 
         const onResize = () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; init(); };
         window.addEventListener('resize', onResize);
         init(); animate();
-        return () => window.removeEventListener('resize', onResize);
+        return () => {
+            window.removeEventListener('resize', onResize);
+            cancelAnimationFrame(animationFrameId);
+        };
     }, []);
     return <canvas ref={canvasRef} className="fixed inset-0 z-0 pointer-events-none opacity-40" />;
 };

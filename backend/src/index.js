@@ -9,7 +9,8 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import corsOptions from './config/cors.js';
-import pool from './utils/db.js';
+import { validateSecurityConfig } from './config/security.js';
+import { csrfProtection } from './middleware/csrf.middleware.js';
 import errorMiddleware from './middleware/error.middleware.js';
 
 // Routes
@@ -22,13 +23,20 @@ import settingsRoutes from './routes/settings.routes.js';
 import simulatorRoutes from './routes/simulator.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
 
+// Fail fast if required security configuration is missing or weak
+validateSecurityConfig();
+
 const app = express();
 const PORT = process.env.PORT || 5001;
 
+// Trust first proxy hop for accurate peer IP extraction behind reverse proxies
+app.set('trust proxy', process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) || true : 1);
+
 // Middleware
-app.use(express.json());
+app.use(express.json({ limit: '64kb' }));
 app.use(cookieParser());
 app.use(cors(corsOptions));
+app.use(csrfProtection);
 
 // Route Handlers
 app.use('/api/auth', authRoutes);
@@ -48,6 +56,10 @@ app.get('/health', (req, res) => {
 // Error Handling
 app.use(errorMiddleware);
 
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
+if (process.env.NODE_ENV !== 'test') {
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+}
+
+export default app;

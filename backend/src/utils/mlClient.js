@@ -104,22 +104,25 @@ export const analyzeMetrics = async (sector, metrics) => {
         };
 
     } catch (error) {
+        const status = error.response?.status;
         const errorDetail = error.response?.data?.error || error.message;
-        console.error(`[ML Client] Analysis Error: ${errorDetail}`);
-        // On ML service failure, return a safe fallback that still creates a basic alert.
-        // We set severity to 'low' to satisfy the alerts table NOT NULL constraint.
+        const isSchemaMismatch = status === 422 || status === 400;
+        console.error(`[ML Client] Analysis Error (${status || 'network'}): ${errorDetail}`);
+        // Do NOT pretend the old model is accurate or fabricate a threat alert.
+        // Return an explicit degraded/unavailable state with null severity.
         return {
-            is_anomaly:          true,
-            attack_detected:     true,
+            is_anomaly:          false,
+            attack_detected:     false,
+            degraded:            true,
             anomaly_score:       0,
             confidence:          0.0,
-            attack_type:         'ML_UNAVAILABLE',
-            attack_category:     'System Error',
+            attack_type:         isSchemaMismatch ? 'ML_DEGRADED_SCHEMA' : 'ML_UNAVAILABLE',
+            attack_category:     'System Degraded',
             false_positive_prob: 0,
-            severity:            'low',
+            severity:            null,
             risk_score:          0,
             recommended_action:  'Check ML Service',
-            explanation:         `ML Analysis unavailable: ${errorDetail}`
+            explanation:         `ML Analysis degraded: ${errorDetail}`
         };
     }
 };

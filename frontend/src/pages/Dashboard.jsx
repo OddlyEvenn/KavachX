@@ -523,6 +523,7 @@ const Dashboard = () => {
     const { user } = useAuth();
     const [data, setData]               = useState(null);
     const [loading, setLoading]         = useState(true);
+    const [error, setError]             = useState(null);
     const [lastUpdated, setLastUpdated] = useState(null);
     const [selectedSector, setSelectedSector] = useState(null);
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -533,9 +534,11 @@ const Dashboard = () => {
         try {
             const res = await api.get('/dashboard');
             setData(res.data);
+            setError(null);
             setLastUpdated(new Date());
         } catch (err) {
             console.error('[Dashboard] fetch error:', err);
+            setError(err.response?.data?.message || 'Unable to reach telemetry backend.');
         } finally {
             setLoading(false);
             setIsRefreshing(false);
@@ -555,7 +558,8 @@ const Dashboard = () => {
     const attackTypes     = data?.attackTypes || [];
     const throughputData  = data?.throughputData || [];
     const statusBreakdown = data?.statusBreakdown || { active: 0, resolved: 0 };
-    const sysColor        = statusColor(summary.systemStatus);
+    const systemStatusValue = error ? 'UNAVAILABLE' : (summary.systemStatus || 'OPTIMAL');
+    const sysColor        = systemStatusValue === 'UNAVAILABLE' ? DS.danger : statusColor(systemStatusValue);
 
     const filteredSectors = user?.role === 'SECTOR_OWNER'
         ? sectors.filter(s => s.id === user?.sector?.toUpperCase())
@@ -567,11 +571,11 @@ const Dashboard = () => {
     const STAT_CARDS = [
         {
             label: 'System Status',
-            value: summary.systemStatus || 'OPTIMAL',
+            value: systemStatusValue,
             icon:  <ShieldCheck />,
             color: sysColor,
-            sub:   'Neural uplink active',
-            blink: summary.systemStatus !== 'OPTIMAL',
+            sub:   error ? 'Telemetry link offline' : 'Neural uplink active',
+            blink: systemStatusValue !== 'OPTIMAL',
         },
         {
             label: 'Active Threats',
@@ -590,11 +594,11 @@ const Dashboard = () => {
         },
         {
             label: 'Risk Vector',
-            value: summary.riskLevel || 'STABLE',
+            value: error ? 'UNKNOWN' : (summary.riskLevel || 'STABLE'),
             icon:  <Activity />,
-            color: summary.riskLevel === 'ELEVATED' ? DS.warning : DS.success,
+            color: error ? DS.danger : (summary.riskLevel === 'ELEVATED' ? DS.warning : DS.success),
             sub:   'Threat posture',
-            blink: summary.riskLevel === 'ELEVATED',
+            blink: !error && summary.riskLevel === 'ELEVATED',
         },
         {
             label: 'Suppression',
@@ -671,6 +675,22 @@ const Dashboard = () => {
                     )}
                 </div>
             </div>
+
+            {/* ════ ERROR BANNER ══════════════════════════════════════════════ */}
+            {error && (
+                <div className="relative z-10 flex items-center justify-between gap-4 rounded-2xl border border-[#ff003c]/30 bg-[#ff003c]/10 px-5 py-3 text-xs text-[#ff003c]">
+                    <div className="flex items-center gap-2.5">
+                        <AlertTriangle size={16} className="shrink-0" />
+                        <span className="font-semibold">Telemetry Unavailable: {error}</span>
+                    </div>
+                    <button
+                        onClick={() => fetchData(false)}
+                        className="shrink-0 rounded-lg border border-[#ff003c]/40 px-3 py-1 text-[10px] font-black uppercase tracking-wider hover:bg-[#ff003c]/20 transition-colors"
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
 
             {/* ════ KPI GRID ══════════════════════════════════════════════════ */}
             <div className="relative z-10 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">

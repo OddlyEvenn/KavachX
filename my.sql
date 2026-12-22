@@ -17,7 +17,8 @@ CREATE TABLE otp_verifications (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email TEXT NOT NULL,
     otp_code TEXT NOT NULL,
-    purpose TEXT NOT NULL, -- 'REGISTER', 'FORGOT_PASSWORD'
+    purpose TEXT NOT NULL, -- 'REGISTER', 'FORGOT_PASSWORD', 'RESET_TOKEN'
+    attempts INTEGER NOT NULL DEFAULT 0,
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -71,7 +72,10 @@ CREATE TABLE settings_notifications (
 -- 7. Governance: API Keys
 CREATE TABLE api_keys (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    key_value TEXT UNIQUE NOT NULL,
+    key_value TEXT NOT NULL,
+    key_hash TEXT UNIQUE,
+    key_prefix TEXT,
+    sector TEXT CHECK (sector IN ('HEALTHCARE', 'AGRICULTURE', 'URBAN')),
     label TEXT NOT NULL,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -91,26 +95,20 @@ INSERT INTO settings_security (low_threshold, medium_threshold, high_threshold, 
 INSERT INTO settings_notifications (email_enabled, admin_email) VALUES (TRUE, 'admin@cyber.res');
 INSERT INTO sectors (name) VALUES ('HEALTHCARE'), ('AGRICULTURE'), ('URBAN');
 
--- Enable Row Level Security (RLS)
+-- Performance Indexes
+CREATE INDEX IF NOT EXISTS idx_events_sector_created_at ON events (sector, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_alerts_status_sector_created_at ON alerts (status, sector, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_otp_email_purpose_expires ON otp_verifications (email, purpose, expires_at DESC);
+CREATE INDEX IF NOT EXISTS idx_api_keys_hash_active ON api_keys (key_hash) WHERE is_active = TRUE;
+
+-- Enable Row Level Security (RLS) on all tables (deny direct anon PostgREST access)
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE alerts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE otp_verifications ENABLE ROW LEVEL SECURITY;
-
--- 5. RLS Policies
-
--- Users: Allow anyone to insert (register)
-CREATE POLICY "Allow public insert" ON users FOR INSERT WITH CHECK (true);
--- Users: Allow public select (for login check)
-CREATE POLICY "Allow public select" ON users FOR SELECT USING (true);
--- Users: Allow public update (for verification)
-CREATE POLICY "Allow public update" ON users FOR UPDATE USING (true);
-
--- OTP: Allow all operations (Insert, Select, Delete) for the auth flow
-CREATE POLICY "Allow public OTP" ON otp_verifications FOR ALL USING (true) WITH CHECK (true);
-
--- Events & Alerts: Allow public operations for sensors and dashboard
-CREATE POLICY "Allow public events" ON events FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow public alerts" ON alerts FOR ALL USING (true) WITH CHECK (true);
+ALTER TABLE settings_security ENABLE ROW LEVEL SECURITY;
+ALTER TABLE settings_notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE api_keys ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sectors ENABLE ROW LEVEL SECURITY;
 
 
