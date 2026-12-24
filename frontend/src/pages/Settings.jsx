@@ -353,10 +353,19 @@ const Settings = () => {
                                                         </span>
                                                         {key.is_active && <span className="text-[8px] bg-[#00f3ff]/10 text-[#00f3ff] px-2 py-0.5 rounded-sm font-black border border-[#00f3ff]/30 animate-pulse">ACTIVE</span>}
                                                     </div>
-                                                    <div className="text-xs font-mono text-gray-400 truncate bg-black p-3 rounded-lg border border-white/5">{key.key_value}</div>
+                                                    <div className="text-xs font-mono text-gray-400 truncate bg-black p-3 rounded-lg border border-white/5">
+                                                        {key.plaintext_key || (key.key_prefix ? `${key.key_prefix}••••••••••••••••` : 'Hashed (rotate to reveal new token)')}
+                                                    </div>
                                                 </div>
                                                 <button
-                                                    onClick={() => { navigator.clipboard.writeText(key.key_value); showToast('Key Synchronized to Clipboard'); }}
+                                                    onClick={() => {
+                                                        if (key.plaintext_key) {
+                                                            navigator.clipboard.writeText(key.plaintext_key);
+                                                            showToast('Key Synchronized to Clipboard');
+                                                        } else {
+                                                            showToast('Full token is only shown once on generation — click Generate New Token', 'error');
+                                                        }
+                                                    }}
                                                     className="h-12 w-12 shrink-0 flex items-center justify-center rounded-lg bg-white/5 text-gray-400 hover:text-[#00f3ff] hover:bg-[#00f3ff]/10 border border-white/10 transition-all hover:border-[#00f3ff]/30"
                                                     title="Copy to clipboard"
                                                 >

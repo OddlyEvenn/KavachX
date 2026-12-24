@@ -5,68 +5,24 @@ import {
     Target, Cpu, Network, Database, Lock, Eye, Fish, Settings as SettingsIcon,
     ArrowRight, Maximize2, Trash2
 } from 'lucide-react';
+import ciciotSamples from '../data/ciciot2023_samples.json';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ATTACK PAYLOAD PROFILES
+// ATTACK PAYLOAD PROFILES (V2 CICIoT2023 Network Flow Vectors)
 // ─────────────────────────────────────────────────────────────────────────────
 const SECTORS = ['healthcare', 'agriculture', 'urban'];
 
 const ATTACK_TYPES = [
-    { id: 'DDoS',       label: 'DDoS',        color: '#ff003c', icon: <Zap size={22}/>, desc: 'Distributed Denial of Service', longDesc: 'Flood the target with high-volume SYNC packets to exhaust resources.' },
-    { id: 'BruteForce', label: 'Brute Force',  color: '#ff6b00', icon: <Lock size={22}/>, desc: 'Credential Stuffing', longDesc: 'Automated trial-and-error login attempts to breach authentication layers.' },
-    { id: 'Ransomware', label: 'Ransomware',   color: '#ff003c', icon: <Database size={22}/>, desc: 'File Encryption', longDesc: 'Encrypt sensitive data and demand ransom for decryption keys.' },
-    { id: 'MITM',       label: 'MITM',         color: '#ffd700', icon: <Eye size={22}/>, desc: 'Man-in-the-Middle', longDesc: 'Interception of live data traffic between two authorized communication nodes.' },
-    { id: 'Phishing',   label: 'Phishing',     color: '#ff6b00', icon: <Fish size={22}/>, desc: 'Social Engineering', longDesc: 'Craft deceptive communications to steal sensitive user credentials.' },
-    { id: 'Normal',     label: 'Normal',       color: '#00f3ff', icon: <CheckCircle size={22}/>, desc: 'Benign Traffic', longDesc: 'Simulate legitimate baseline network traffic for calibration.' },
+    { id: 'DDoS',     label: 'DDoS',     color: '#ff003c', icon: <Zap size={22}/>,         desc: 'Distributed Denial of Service', longDesc: 'High-volume SYN/TCP flood from distributed sources.' },
+    { id: 'DoS',      label: 'DoS',      color: '#ff6b00', icon: <Activity size={22}/>,    desc: 'Denial of Service Flood',       longDesc: 'Single-source resource exhaustion flow from CICIoT2023.' },
+    { id: 'Mirai',    label: 'Mirai',    color: '#ff003c', icon: <Network size={22}/>,     desc: 'IoT Botnet Flood',              longDesc: 'Mirai botnet UDP/ACK flood targeting IoT gateways.' },
+    { id: 'Spoofing', label: 'Spoofing', color: '#ffd700', icon: <Eye size={22}/>,         desc: 'ARP / MITM Spoofing',           longDesc: 'Spoofed link-layer/TCP headers for traffic interception.' },
+    { id: 'Benign',   label: 'Benign',   color: '#00f3ff', icon: <CheckCircle size={22}/>, desc: 'Normal Baseline Traffic',       longDesc: 'Legitimate CICIoT2023 baseline flow (should not alert).' },
 ];
 
-function buildPayload(attackType, sector, severityProfile) {
-    const base = {
-        packet_count: 40, byte_count: 5000, syn_packet_count: 5,
-        syn_ack_ratio: 0.8, unique_source_ips: 2, unique_destination_ips: 5,
-        packets_per_second: 10, failed_login_count: 0, login_attempts: 1,
-        ssl_certificate_valid: 1, certificate_mismatch: 0,
-        arp_request_rate: 2, mac_change_rate: 0, duplicate_ip_detected: 0,
-        url_length: 25, suspicious_keyword_count: 0, domain_age: 1000,
-        redirect_count: 0, file_modification_rate: 5, file_rename_count: 1,
-        file_extension_change: 0, registry_modification_rate: 1,
-        cpu_usage_spike: 10, disk_write_rate: 20, api_request_count: 5,
-        http_response_code_200: 100, http_response_code_404: 0,
-        user_agent_missing: 0, referrer_missing: 0,
-        cookie_count: 5, session_duration: 1200,
-        process_count: 40, thread_count: 100, memory_usage_mb: 2048,
-        network_io_rate: 50, system_up_time: 7200,
-    };
-
-    const overrides = {
-        High: {
-            DDoS:       { packet_count: 50000, syn_packet_count: 45000, syn_ack_ratio: 0.05, unique_source_ips: 1000 },
-            BruteForce: { packet_count: 50, failed_login_count: 490, login_attempts: 500 },
-            MITM:       { packet_count: 50, ssl_certificate_valid: 0, certificate_mismatch: 1, arp_request_rate: 100, mac_change_rate: 1, duplicate_ip_detected: 1 },
-            Phishing:   { packet_count: 50, url_length: 400, suspicious_keyword_count: 8, domain_age: 5 },
-            Ransomware: { packet_count: 50, file_modification_rate: 1000, file_rename_count: 900, file_extension_change: 1, cpu_usage_spike: 98, disk_write_rate: 500 },
-            Normal:     {}
-        },
-        Medium: {
-            DDoS:       { packet_count: 10000, syn_packet_count: 8000, syn_ack_ratio: 0.4 },
-            MITM:       { packet_count: 50, arp_request_rate: 5 },
-            Ransomware: { packet_count: 50, file_modification_rate: 15, cpu_usage_spike: 30 },
-            BruteForce: { packet_count: 50, failed_login_count: 50, login_attempts: 100 },
-            Phishing:   { packet_count: 50, url_length: 150, suspicious_keyword_count: 2, domain_age: 200 },
-            Normal:     {}
-        },
-        Low: {
-            DDoS:       { packet_count: 1000, syn_packet_count: 500 },
-            BruteForce: { packet_count: 50, failed_login_count: 3, login_attempts: 5 },
-            Phishing:   { packet_count: 50, url_length: 60, domain_age: 500 },
-            MITM:       {}, Ransomware: {}, Normal:     {}
-        }
-    };
-
-    const severityDict = overrides[severityProfile] || overrides['Low'];
-    const specificOverrides = severityDict[attackType] || {};
-
-    return { ...base, ...specificOverrides };
+function buildPayload(attackType, _sector, severityProfile = 'High') {
+    const tier = ciciotSamples[severityProfile] || ciciotSamples.High;
+    return { ...(tier?.[attackType] || ciciotSamples.High?.[attackType] || ciciotSamples.High.Benign) };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -121,7 +77,7 @@ export default function AstraXfront() {
         const connectSSE = () => {
             if (!isMounted) return;
             setSseStatus('disconnected');
-            const es = new EventSource(`${BACKEND_URL}/api/simulator/logs`);
+            const es = new EventSource(`${BACKEND_URL}/api/simulator/logs`, { withCredentials: true });
             eventSrcRef.current = es;
             es.onopen = () => {
                 if (isMounted) setSseStatus('connected');
@@ -164,9 +120,13 @@ export default function AstraXfront() {
         
         setLastResult({ ok: true, status: 'INGESTING', ip: reqIp });
 
-        fetch(`${BACKEND_URL}/api/events/ingest`, {
+        fetch(`${BACKEND_URL}/api/simulator/inject`, {
             method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
             body: JSON.stringify({
                 sector,
                 type: `ASTRAX_${attackType.toUpperCase()}_SIMULATION`,
@@ -296,28 +256,12 @@ export default function AstraXfront() {
                                 </div>
                             </div>
 
-                            {/* Severity Profile */}
-                            <div className="space-y-3">
-                                <label className="text-[9px] font-black uppercase tracking-widest text-gray-500 ml-1">Threat Intensity Level</label>
-                                <div className="flex gap-2">
-                                    {['High', 'Medium', 'Low'].map(sv => (
-                                        <button
-                                            key={sv}
-                                            onClick={() => setSeverityProfile(sv)}
-                                            className={`flex-1 py-10 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all group ${
-                                                severityProfile === sv 
-                                                ? 'bg-white/[0.03]' 
-                                                : 'bg-transparent border-white/5 opacity-40 grayscale hover:opacity-100'
-                                            }`}
-                                            style={{ borderColor: severityProfile === sv ? SEV_COLORS[sv] : 'transparent' }}
-                                        >
-                                            <div className="h-6 w-6 rounded-md border flex items-center justify-center mb-1 transition-transform group-hover:scale-110" 
-                                                 style={{ borderColor: `${SEV_COLORS[sv]}40`, background: `${SEV_COLORS[sv]}10`, color: SEV_COLORS[sv] }}>
-                                                <Shield size={14} />
-                                            </div>
-                                            <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: SEV_COLORS[sv] }}>{sv}</span>
-                                        </button>
-                                    ))}
+                            {/* ML-Driven Severity Notice */}
+                            <div className="space-y-2 bg-white/[0.02] rounded-xl p-4 border border-white/10">
+                                <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Severity Classification</label>
+                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-cyan-400">
+                                    <Shield size={14} />
+                                    <span>Auto-Scored by V2 ONNX Model</span>
                                 </div>
                             </div>
 

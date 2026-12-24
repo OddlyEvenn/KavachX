@@ -7,6 +7,11 @@ const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 export const sendOTPEmail = async (to, otp) => {
   const fromEmail = process.env.BREVO_USER || 'alerts@cyber-resilience.com';
 
+  if (!process.env.BREVO_API_KEY && process.env.NODE_ENV !== 'production') {
+    console.log(`[DEV MAILER] OTP for ${to}: ${otp}`);
+    return { success: true, devMode: true };
+  }
+
   try {
     const response = await axios.post(BREVO_API_URL, {
       sender: { name: "Cyber-Resilience", email: fromEmail },
@@ -38,6 +43,11 @@ export const sendOTPEmail = async (to, otp) => {
 export const sendResetPasswordEmail = async (to, token) => {
   const fromEmail = process.env.BREVO_USER || 'alerts@cyber-resilience.com';
   const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+
+  if (!process.env.BREVO_API_KEY && process.env.NODE_ENV !== 'production') {
+    console.log(`[DEV MAILER] Reset link for ${to}: ${resetLink}`);
+    return { success: true, devMode: true };
+  }
 
   try {
     await axios.post(BREVO_API_URL, {

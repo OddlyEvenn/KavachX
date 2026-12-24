@@ -23,6 +23,7 @@ import settingsRoutes from './routes/settings.routes.js';
 import simulatorRoutes from './routes/simulator.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
 import policyRoutes from './routes/policy.routes.js';
+import { startIngestionWorker } from './workers/ingestionWorker.js';
 
 // Fail fast if required security configuration is missing or weak
 validateSecurityConfig();
@@ -61,6 +62,9 @@ app.use(errorMiddleware);
 if (process.env.NODE_ENV !== 'test') {
     app.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
+        if (process.env.ASYNC_INGEST === 'true') {
+            startIngestionWorker();
+        }
     });
 }
 

@@ -49,6 +49,7 @@ export const processEvent = async (event) => {
         // even on events that don't carry every feature.
         console.log(`[Processor] Step 4: Extracting 36 ML features from metadata...`);
         const mlFeatures = {
+            ...(metadata || {}),
             // Network Traffic
             packet_count:               metadata?.packet_count               ?? 50,
             byte_count:                 metadata?.byte_count                 ?? 5000,

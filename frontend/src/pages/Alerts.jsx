@@ -7,11 +7,10 @@ import AlertReasonPanel from '../components/AlertReasonPanel';
 
 const ATTACK_CLASSES = [
     { id: 'DDoS', label: 'DDoS', icon: Zap, color: '#ff003c' },
-    { id: 'BruteForce', label: 'Brute Force', icon: Key, color: '#ff9900' },
-    { id: 'Ransomware', label: 'Ransomware', icon: Lock, color: '#ff003c' },
-    { id: 'MITM', label: 'MITM', icon: Radio, color: '#ffd700' },
-    { id: 'Phishing', label: 'Phishing', icon: ShieldAlert, color: '#ff9900' },
-    { id: 'Normal', label: 'Normal', icon: CheckCircle, color: '#00f3ff' },
+    { id: 'DoS', label: 'DoS', icon: Activity, color: '#ff6b00' },
+    { id: 'Mirai', label: 'Mirai', icon: ShieldAlert, color: '#ff003c' },
+    { id: 'Spoofing', label: 'Spoofing', icon: Radio, color: '#ffd700' },
+    { id: 'Benign', label: 'Benign', icon: CheckCircle, color: '#00f3ff' },
 ];
 
 const Alerts = () => {
@@ -26,10 +25,10 @@ const Alerts = () => {
         return () => controller.abort();
     }, []);
 
-    // Auto-refresh alerts every 2 seconds (skipped when tab is hidden)
+    // Auto-refresh alerts every 2 seconds (and immediately on tab focus/visibility)
     useEffect(() => {
         let controller = new AbortController();
-        const interval = setInterval(() => {
+        const refreshNow = () => {
             if (document.hidden) return;
             controller.abort();
             controller = new AbortController();
@@ -42,9 +41,14 @@ const Alerts = () => {
                         console.error('Error refreshing alerts:', error);
                     }
                 });
-        }, 2000);
+        };
+        const interval = setInterval(refreshNow, 2000);
+        document.addEventListener('visibilitychange', refreshNow);
+        window.addEventListener('focus', refreshNow);
         return () => {
             clearInterval(interval);
+            document.removeEventListener('visibilitychange', refreshNow);
+            window.removeEventListener('focus', refreshNow);
             controller.abort();
         };
     }, []);
@@ -117,6 +121,8 @@ const Alerts = () => {
             const targetTypeStr = activeClass.toLowerCase().replace(/\s+/g, '');
             
             if (targetTypeStr === 'normal' && groupTypeStr === 'normal') return true;
+            if (targetTypeStr === 'dos') return groupTypeStr === 'dos';
+            if (targetTypeStr === 'ddos') return groupTypeStr === 'ddos';
             if (groupTypeStr.includes(targetTypeStr)) return true;
             if (targetTypeStr === 'bruteforce' && groupTypeStr.includes('brute')) return true;
             if (targetTypeStr === 'phishing' && (groupTypeStr.includes('phishing') || groupTypeStr.includes('injection'))) return true;
@@ -258,75 +264,30 @@ const Alerts = () => {
                         </p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                        {/* HIGH SEVERITY COLUMN */}
-                        <div className="space-y-5 bg-[#ff003c]/[0.02] border border-[#ff003c]/10 p-4 relative" style={{ clipPath: 'polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px)' }}>
-                            <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-[#ff003c] to-transparent opacity-50" />
-                            <div className="flex items-center justify-between pb-4 border-b border-[#ff003c]/30">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-3 w-3 rounded-none bg-[#ff003c] animate-pulse shadow-[0_0_15px_rgba(255,0,60,1)] rotate-45" />
-                                    <h3 className="text-[14px] font-black uppercase tracking-[0.2em] text-[#ff003c] font-mono">High_Severity</h3>
-                                </div>
-                                <span className="text-[12px] font-black font-mono text-[#ff003c] bg-[#ff003c]/10 px-3 py-1 border border-[#ff003c]/30 shadow-[0_0_10px_rgba(255,0,60,0.2)]">
-                                    [ {columns.HIGH.length.toString().padStart(2, '0')} ]
-                                </span>
-                            </div>
-                            <div className="space-y-5">
-                                {columns.HIGH.length === 0 ? (
-                                    <div className="p-8 text-center border border-dashed border-[#ff003c]/20 bg-black/40">
-                                        <span className="text-[10px] font-mono uppercase tracking-widest text-gray-600">No critical events</span>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        {[
+                            { key: 'HIGH', title: 'High_Severity', color: '#ff003c', pulse: true, items: columns.HIGH },
+                            { key: 'MEDIUM', title: 'Medium_Severity', color: '#ff9900', pulse: false, items: columns.MEDIUM },
+                            { key: 'LOW', title: 'Low_Severity', color: '#00f3ff', pulse: false, items: columns.LOW },
+                        ]
+                            .filter(col => col.items.length > 0)
+                            .map(col => (
+                                <div key={col.key} className="space-y-5 border p-4 relative" style={{ backgroundColor: `${col.color}06`, borderColor: `${col.color}20`, clipPath: 'polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px)' }}>
+                                    <div className="absolute top-0 left-0 w-full h-[1px] opacity-50" style={{ background: `linear-gradient(to right, ${col.color}, transparent)` }} />
+                                    <div className="flex items-center justify-between pb-4 border-b" style={{ borderColor: `${col.color}4d` }}>
+                                        <div className="flex items-center gap-3">
+                                            <div className={`h-3 w-3 rounded-none rotate-45 ${col.pulse ? 'animate-pulse' : ''}`} style={{ backgroundColor: col.color, boxShadow: col.pulse ? `0 0 15px ${col.color}` : 'none' }} />
+                                            <h3 className="text-[14px] font-black uppercase tracking-[0.2em] font-mono" style={{ color: col.color }}>{col.title}</h3>
+                                        </div>
+                                        <span className="text-[12px] font-black font-mono px-3 py-1 border" style={{ color: col.color, backgroundColor: `${col.color}1a`, borderColor: `${col.color}4d` }}>
+                                            [ {col.items.length.toString().padStart(2, '0')} ]
+                                        </span>
                                     </div>
-                                ) : (
-                                    columns.HIGH.map(group => <AlertCard key={group.key} group={group} activeColor="#ff003c" expandedAlerts={expandedAlerts} setExpandedAlerts={setExpandedAlerts} />)
-                                )}
-                            </div>
-                        </div>
-
-                        {/* MEDIUM SEVERITY COLUMN */}
-                        <div className="space-y-5 bg-[#ff9900]/[0.02] border border-[#ff9900]/10 p-4 relative" style={{ clipPath: 'polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px)' }}>
-                            <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-[#ff9900] to-transparent opacity-50" />
-                            <div className="flex items-center justify-between pb-4 border-b border-[#ff9900]/30">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-3 w-3 rounded-none bg-[#ff9900] rotate-45" />
-                                    <h3 className="text-[14px] font-black uppercase tracking-[0.2em] text-[#ff9900] font-mono">Medium_Severity</h3>
-                                </div>
-                                <span className="text-[12px] font-black font-mono text-[#ff9900] bg-[#ff9900]/10 px-3 py-1 border border-[#ff9900]/30 shadow-[0_0_10px_rgba(255,153,0,0.2)]">
-                                    [ {columns.MEDIUM.length.toString().padStart(2, '0')} ]
-                                </span>
-                            </div>
-                            <div className="space-y-5">
-                                {columns.MEDIUM.length === 0 ? (
-                                    <div className="p-8 text-center border border-dashed border-[#ff9900]/20 bg-black/40">
-                                        <span className="text-[10px] font-mono uppercase tracking-widest text-gray-600">No elevated events</span>
+                                    <div className="space-y-5">
+                                        {col.items.map(group => <AlertCard key={group.key} group={group} activeColor={col.color} expandedAlerts={expandedAlerts} setExpandedAlerts={setExpandedAlerts} />)}
                                     </div>
-                                ) : (
-                                    columns.MEDIUM.map(group => <AlertCard key={group.key} group={group} activeColor="#ff9900" expandedAlerts={expandedAlerts} setExpandedAlerts={setExpandedAlerts} />)
-                                )}
-                            </div>
-                        </div>
-
-                        {/* LOW SEVERITY COLUMN */}
-                        <div className="space-y-5 bg-[#00f3ff]/[0.02] border border-[#00f3ff]/10 p-4 relative" style={{ clipPath: 'polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px)' }}>
-                            <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-[#00f3ff] to-transparent opacity-50" />
-                            <div className="flex items-center justify-between pb-4 border-b border-[#00f3ff]/30">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-3 w-3 rounded-none bg-[#00f3ff] rotate-45" />
-                                    <h3 className="text-[14px] font-black uppercase tracking-[0.2em] text-[#00f3ff] font-mono">Low_Severity</h3>
                                 </div>
-                                <span className="text-[12px] font-black font-mono text-[#00f3ff] bg-[#00f3ff]/10 px-3 py-1 border border-[#00f3ff]/30 shadow-[0_0_10px_rgba(0,243,255,0.2)]">
-                                    [ {columns.LOW.length.toString().padStart(2, '0')} ]
-                                </span>
-                            </div>
-                            <div className="space-y-5">
-                                {columns.LOW.length === 0 ? (
-                                    <div className="p-8 text-center border border-dashed border-[#00f3ff]/20 bg-black/40">
-                                        <span className="text-[10px] font-mono uppercase tracking-widest text-gray-600">No low-level events</span>
-                                    </div>
-                                ) : (
-                                    columns.LOW.map(group => <AlertCard key={group.key} group={group} activeColor="#00f3ff" expandedAlerts={expandedAlerts} setExpandedAlerts={setExpandedAlerts} />)
-                                )}
-                            </div>
-                        </div>
+                            ))}
                     </div>
                 )}
             </div>
@@ -364,7 +325,9 @@ const AlertCard = ({ group, activeColor, expandedAlerts, setExpandedAlerts }) =>
                     </div>
                     <div>
                         <h4 className="font-black text-white uppercase italic tracking-[0.2em] text-lg truncate font-mono" style={{ textShadow: `0 0 10px ${activeColor}80` }}>
-                            {latestAlert.metadata?.ml_response?.attack_category || group.type}
+                            {(latestAlert.metadata?.ml_response?.attack_category && latestAlert.metadata.ml_response.attack_category !== 'N/A'
+                                ? latestAlert.metadata.ml_response.attack_category
+                                : group.type)}
                         </h4>
                         
                         <div className="flex items-center gap-3 text-[10px] text-gray-400 font-mono uppercase tracking-widest mt-2">

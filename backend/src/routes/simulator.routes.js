@@ -1,6 +1,7 @@
 import express from 'express';
 import logBroadcaster from '../utils/logBroadcaster.js';
 import { protect, isAdmin } from '../middleware/auth.middleware.js';
+import { ingestEvent } from '../controllers/events.controller.js';
 import corsOptions from '../config/cors.js';
 
 const router = express.Router();
@@ -47,5 +48,11 @@ router.get('/logs', protect, isAdmin, (req, res) => {
         clearInterval(heartbeat);
     });
 });
+
+/**
+ * POST /api/simulator/inject
+ * Admin-authenticated simulator injection endpoint (keeps /api/events/ingest strictly API-key scoped).
+ */
+router.post('/inject', protect, isAdmin, ingestEvent);
 
 export default router;

@@ -13,12 +13,68 @@ const ML_API_URL = process.env.ML_API_URL || (ML_API_VERSION === 'v2' ? 'http://
  * @param {object} metrics - An object containing the 36 raw feature values.
  * @returns {object} - Parsed ML response with attack_detected, severity_score, etc.
  */
+const V2_NETWORK_KEYS = [
+    'flow_duration', 'header_length', 'protocol_type', 'rate', 'srate', 'drate',
+    'fin_flag_number', 'syn_flag_number', 'rst_flag_number', 'psh_flag_number', 'ack_flag_number',
+    'syn_count', 'ack_count', 'fin_count', 'rst_count', 'tot_sum',
+    'min_pkt_len', 'max_pkt_len', 'avg_pkt_len', 'std_pkt_len', 'iat', 'number_packets',
+    'tcp', 'udp', 'icmp', 'http', 'https', 'dns', 'ssh', 'arp',
+];
+
+function toV2NetworkPayload(metrics) {
+    if (metrics && metrics.flow_duration !== undefined) {
+        const clean = {};
+        for (const k of V2_NETWORK_KEYS) {
+            clean[k] = Number(metrics[k] ?? 0);
+        }
+        return clean;
+    }
+    const pktCount = Number(metrics?.packet_count ?? 50);
+    const byteCount = Number(metrics?.byte_count ?? 5000);
+    const pps = Number(metrics?.packets_per_second ?? 1);
+    const synCount = Number(metrics?.syn_packet_count ?? 5);
+    const synAck = Number(metrics?.syn_ack_ratio ?? 0.8);
+    const avgPkt = byteCount / Math.max(pktCount, 1);
+
+    return {
+        flow_duration: 1.0,
+        header_length: 20.0,
+        protocol_type: 6.0,
+        rate: pps,
+        srate: pps,
+        drate: 0.0,
+        fin_flag_number: 0.0,
+        syn_flag_number: synCount > 10 ? 1.0 : 0.0,
+        rst_flag_number: 0.0,
+        psh_flag_number: 0.0,
+        ack_flag_number: synAck > 0.5 ? 1.0 : 0.0,
+        syn_count: synCount,
+        ack_count: Math.round(synCount * synAck),
+        fin_count: 0.0,
+        rst_count: 0.0,
+        tot_sum: byteCount,
+        min_pkt_len: 64.0,
+        max_pkt_len: Math.max(64.0, Math.min(1500.0, avgPkt)),
+        avg_pkt_len: Math.max(64.0, avgPkt),
+        std_pkt_len: 0.0,
+        iat: 1.0 / Math.max(pps, 1),
+        number_packets: pktCount,
+        tcp: 1.0,
+        udp: 0.0,
+        icmp: 0.0,
+        http: Number(metrics?.api_request_count ?? 0) > 0 ? 1.0 : 0.0,
+        https: 0.0,
+        dns: 0.0,
+        ssh: 0.0,
+        arp: Number(metrics?.arp_request_rate ?? 0) > 5 ? 1.0 : 0.0,
+    };
+}
+
 export const analyzeMetrics = async (sector, metrics) => {
     try {
-        // Build the 36-feature payload exactly as the ML model expects.
-        // Defaults are set to values representing "normal/benign" traffic.
+        // Build the 36-feature payload or V2 30-feature network payload.
         const isV2 = ML_API_VERSION === 'v2' || ML_API_URL.includes('/v2/');
-        const payload = isV2 ? metrics : {
+        const payload = isV2 ? toV2NetworkPayload(metrics) : {
             // --- Network Traffic Features ---
             packet_count:               metrics.packet_count               ?? 50,
             byte_count:                 metrics.byte_count                 ?? 5000,
@@ -99,7 +155,7 @@ export const analyzeMetrics = async (sector, metrics) => {
             anomaly_score:       parseFloat(data.attack_probability ?? data.anomaly_score ?? 0),
             confidence:          parseFloat(data.confidence_score ?? 0),
             attack_type:         attackType,
-            attack_category:     data.attack_category      || 'N/A',
+            attack_category:     data.attack_category      || attackType,
             false_positive_prob: parseFloat(data.false_positive_prob ?? 0),
             severity:            severity,               // Raw from ML: 'High', 'Medium', 'Low', or null
             risk_score:          parseFloat(data.risk_score ?? 0),

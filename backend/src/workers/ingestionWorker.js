@@ -9,7 +9,7 @@ const MAX_DELIVERIES = parseInt(process.env.MAX_STREAM_DELIVERIES || '3', 10);
 export async function ensureConsumerGroup() {
     if (!redisClient?.isOpen) return;
     try {
-        await redisClient.xGroupCreate(EVENTS_STREAM, CONSUMER_GROUP, '$', { MKSTREAM: true });
+        await redisClient.xGroupCreate(EVENTS_STREAM, CONSUMER_GROUP, '0', { MKSTREAM: true });
     } catch (err) {
         if (!String(err.message).includes('BUSYGROUP')) {
             throw err;
@@ -70,4 +70,27 @@ export async function pollOnce(count = 16, blockMs = 1000) {
         }
     }
     return processed;
+}
+
+export function startIngestionWorker() {
+    let stopped = false;
+    (async () => {
+        try {
+            await ensureConsumerGroup();
+            console.log(`[IngestionWorker] Listening on stream '${EVENTS_STREAM}' (group '${CONSUMER_GROUP}')`);
+            while (!stopped) {
+                try {
+                    await pollOnce(16, 1000);
+                } catch (err) {
+                    console.error('[IngestionWorker] Poll error:', err.message);
+                    await new Promise((r) => setTimeout(r, 1000));
+                }
+            }
+        } catch (err) {
+            console.error('[IngestionWorker] Startup error:', err.message);
+        }
+    })();
+    return () => {
+        stopped = true;
+    };
 }
