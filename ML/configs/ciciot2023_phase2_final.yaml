@@ -1,0 +1,8 @@
+dataset: ciciot2023
+families:
+  - lightgbm
+tune_families: []
+n_trials: 0
+champion_family: lightgbm
+max_train_rows: null
+max_eval_rows: null

@@ -1,0 +1,236 @@
+{
+  "target_task": "multiclass",
+  "seed": 42,
+  "device": "cpu",
+  "threads": 28,
+  "train_rows": 9961057,
+  "val_rows": 1363733,
+  "active_features": [
+    "header_length",
+    "protocol_type",
+    "rate",
+    "fin_flag_number",
+    "syn_flag_number",
+    "rst_flag_number",
+    "psh_flag_number",
+    "ack_flag_number",
+    "syn_count",
+    "ack_count",
+    "fin_count",
+    "rst_count",
+    "tot_sum",
+    "min_pkt_len",
+    "max_pkt_len",
+    "avg_pkt_len",
+    "std_pkt_len",
+    "iat",
+    "number_packets",
+    "tcp",
+    "udp",
+    "icmp",
+    "http",
+    "https",
+    "dns",
+    "ssh",
+    "arp"
+  ],
+  "dropped_empty_features": [
+    "flow_duration",
+    "srate",
+    "drate"
+  ],
+  "class_names": [
+    "Backdoor",
+    "Benign",
+    "BruteForce",
+    "DDoS",
+    "DoS",
+    "Mirai",
+    "Reconnaissance",
+    "Spoofing",
+    "WebInjection"
+  ],
+  "candidates": {
+    "lightgbm": {
+      "train_sec": 1671.145,
+      "artifact_path": "lightgbm_seed42.joblib",
+      "artifact_sha256": "6C0E7E460A462B32088C07B5B290B10FFD0AA1B16C9AF58237A60C3C855F8108",
+      "artifact_bytes": 1920107,
+      "val_metrics": {
+        "family_macro_f1": 0.401796,
+        "weighted_f1": 0.861163,
+        "per_class_report": {
+          "Backdoor": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "Benign": {
+            "precision": 0.9879236499957075,
+            "recall": 0.8074266379767362,
+            "f1-score": 0.8886019364996289,
+            "support": 128268.0
+          },
+          "BruteForce": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "DDoS": {
+            "precision": 0.9480261097733481,
+            "recall": 0.8295873713303686,
+            "f1-score": 0.8848610755034434,
+            "support": 846645.0
+          },
+          "DoS": {
+            "precision": 0.5234913649396546,
+            "recall": 0.8035372506473701,
+            "f1-score": 0.6339649457147125,
+            "support": 195406.0
+          },
+          "Mirai": {
+            "precision": 0.9922499587763765,
+            "recall": 0.9983088762589774,
+            "f1-score": 0.9952701963682151,
+            "support": 186858.0
+          },
+          "Reconnaissance": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "Spoofing": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "WebInjection": {
+            "precision": 0.23456339057362074,
+            "recall": 0.19585112873703478,
+            "f1-score": 0.21346633416458852,
+            "support": 6556.0
+          },
+          "accuracy": 0.8438418664064007,
+          "macro avg": {
+            "precision": 0.40958383045096747,
+            "recall": 0.40385680721672074,
+            "f1-score": 0.40179605425006537,
+            "support": 1363733.0
+          },
+          "weighted avg": {
+            "precision": 0.8935778121448559,
+            "recall": 0.8438418664064007,
+            "f1-score": 0.8611631721771279,
+            "support": 1363733.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5369,
+            103567,
+            6658,
+            0,
+            0,
+            0,
+            7250,
+            1258,
+            4166
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            2,
+            702366,
+            142775,
+            1422,
+            50,
+            5,
+            24
+          ],
+          [
+            0,
+            1,
+            0,
+            38340,
+            157016,
+            35,
+            11,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            166,
+            149,
+            186542,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2918,
+            1264,
+            467,
+            0,
+            0,
+            0,
+            507,
+            116,
+            1284
+          ]
+        ],
+        "inference_ms_per_row": 0.001589
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "target_task": "binary",
+  "seed": 42,
+  "device": "cpu",
+  "threads": 28,
+  "train_rows": 9961057,
+  "val_rows": 1363733,
+  "active_features": [
+    "header_length",
+    "protocol_type",
+    "rate",
+    "fin_flag_number",
+    "syn_flag_number",
+    "rst_flag_number",
+    "psh_flag_number",
+    "ack_flag_number",
+    "syn_count",
+    "ack_count",
+    "fin_count",
+    "rst_count",
+    "tot_sum",
+    "min_pkt_len",
+    "max_pkt_len",
+    "avg_pkt_len",
+    "std_pkt_len",
+    "iat",
+    "number_packets",
+    "tcp",
+    "udp",
+    "icmp",
+    "http",
+    "https",
+    "dns",
+    "ssh",
+    "arp"
+  ],
+  "dropped_empty_features": [
+    "flow_duration",
+    "srate",
+    "drate"
+  ],
+  "class_names": [
+    "Benign",
+    "Attack"
+  ],
+  "candidates": {
+    "lightgbm": {
+      "train_sec": 563.787,
+      "artifact_path": "lightgbm_seed42.joblib",
+      "artifact_sha256": "9F7C83B636E8312B30162789A83B0DD8390E6417210C080B4B8F6304D06F9E2B",
+      "artifact_bytes": 850884,
+      "val_metrics": {
+        "threshold": 0.5,
+        "binary_f1": 0.997292,
+        "attack_precision": 0.998542,
+        "attack_recall": 0.996046,
+        "benign_fpr": 0.01401,
+        "pr_auc": 0.99995,
+        "brier_score": 0.003773,
+        "ece": 0.001271,
+        "confusion_matrix": [
+          [
+            126471,
+            1797
+          ],
+          [
+            4885,
+            1230580
+          ]
+        ],
+        "inference_ms_per_row": 0.000695
+      }
+    }
+  }
+}

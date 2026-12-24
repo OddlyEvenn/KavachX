@@ -1,0 +1,10 @@
+{
+  "task": "phase2_all",
+  "dataset": "ciciot2023",
+  "seed": 42,
+  "device": "cpu",
+  "threads": 28,
+  "smoke": false,
+  "elapsed_sec": 2333.88,
+  "completed_at_utc": "2026-12-24T11:18:26.928215+00:00"
+}
