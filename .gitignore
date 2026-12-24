@@ -44,3 +44,7 @@ Universal_Project_Audit_and_Innovation_Prompt.md
 my.sql
 minihpc/**/job-*-outputs.zip
 *.parquet
+splits.zip
+
+*.joblib
+optuna_*.db

@@ -1,0 +1,11 @@
+Dataset for Phase 02: Phase 01 Job-2 Output Splits
+Required files (upload as a single splits.zip or folder):
+- train.parquet (9,961,057 rows)
+- validation.parquet (1,363,733 rows)
+- calibration.parquet (1,480,775 rows)
+- test.parquet (1,604,239 rows)
+
+Instructions:
+1. Take the `ciciot2023/splits/` folder from your Phase 01 Job-2 `Download All (.zip)` output.
+2. Zip those 4 `.parquet` files into `splits.zip` and upload it under Datasets in miniHPC.
+3. Attach `splits.zip` to both Phase 02 Job-1 (smoke) and Phase 02 Job-2 (full).

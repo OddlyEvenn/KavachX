@@ -1,0 +1,14 @@
+dataset: ciciot2023
+families:
+  - majority
+  - logreg
+  - rf
+  - lightgbm
+  - xgboost
+tune_families:
+  - lightgbm
+  - xgboost
+n_trials: 6
+champion_family: lightgbm
+max_train_rows: null
+max_eval_rows: null
