@@ -101,30 +101,29 @@ export const executeBulkResponse = async (alertIds, action, target) => {
                 throw new Error('Unknown security action specified.');
         }
 
-        const { rows: currentAlerts } = await pool.query('SELECT id, metadata FROM alerts WHERE id = ANY($1)', [alertIds]);
-        
-        const updatePromises = currentAlerts.map(alert => {
-            const updatedMetadata = {
-                ...(alert.metadata || {}),
-                automation_response: {
-                    action,
-                    target,
-                    executed_at: new Date().toISOString(),
-                    result: resultMessage,
-                    bulk: true
-                }
-            };
-            return pool.query(
-                `UPDATE alerts 
-                 SET metadata = $1, status = $2, resolution_type = 'MANUAL', resolution_notes = $3, resolved_at = $4 
-                 WHERE id = $5`, 
-                [JSON.stringify(updatedMetadata), 'RESOLVED', resultMessage, new Date().toISOString(), alert.id]
-            );
-        });
+        const responsePatch = {
+            automation_response: {
+                action,
+                target,
+                executed_at: new Date().toISOString(),
+                result: resultMessage,
+                bulk: true
+            }
+        };
 
-        await Promise.all(updatePromises);
+        // Single atomic bulk update using JSONB || concatenation (eliminates N+1 and RMW races)
+        const { rowCount } = await pool.query(
+            `UPDATE alerts
+             SET metadata = COALESCE(metadata, '{}'::jsonb) || $1::jsonb,
+                 status = 'RESOLVED',
+                 resolution_type = 'MANUAL',
+                 resolution_notes = $2,
+                 resolved_at = $3
+             WHERE id = ANY($4::uuid[])`,
+            [JSON.stringify(responsePatch), resultMessage, new Date().toISOString(), alertIds]
+        );
 
-        return { success: true, message: resultMessage, resolvedCount: alertIds.length };
+        return { success: true, message: resultMessage, resolvedCount: rowCount ?? alertIds.length };
     } catch (error) {
         console.error('Bulk Response Execution Error:', error);
         return { success: false, error: error.message };

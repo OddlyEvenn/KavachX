@@ -57,16 +57,32 @@ export const createAlert = async (alertData) => {
         const { rows } = await pool.query(queryText, values);
         const alert = rows[0] || alertData;
 
-        // Schedule auto-resolution for LOW and MEDIUM alerts (skip if severity is NULL)
-        const shouldAutoResolve = normalizedSeverity && (normalizedSeverity === 'LOW' || normalizedSeverity === 'MEDIUM');
-        if (shouldAutoResolve) {
-            const delayMs = normalizedSeverity === 'LOW' ? 5000 : 10000;
-            
-            setTimeout(() => {
-                autoResolveAlert(alert.id, normalizedSeverity);
-            }, delayMs);
+        // Durable scheduled job for LOW-severity operational archival (replaces volatile setTimeout).
+        // Genuine MEDIUM/HIGH threats are never auto-resolved solely by a timer.
+        if (normalizedSeverity === 'LOW' && alert?.id) {
+            const runAfter = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+            try {
+                await pool.query(
+                    `INSERT INTO scheduled_jobs (job_type, payload, run_after)
+                     VALUES ($1, $2, $3)`,
+                    ['AUTO_ARCHIVE_LOW_ALERT', JSON.stringify({ alertId: alert.id, severity: normalizedSeverity }), runAfter]
+                );
+            } catch (jobErr) {
+                console.warn('[Alert Service] Durable job scheduling skipped:', jobErr.message);
+            }
+        }
 
-            console.log(`[Alert Service] Scheduled auto-resolve for ${normalizedSeverity} severity alert: ${alert.id} in ${delayMs/1000}s`);
+        // Transactional outbox event for downstream SSE / notification workers
+        if (alert?.id) {
+            try {
+                await pool.query(
+                    `INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload)
+                     VALUES ($1, $2, $3, $4)`,
+                    ['alert', alert.id, 'ALERT_CREATED', JSON.stringify({ id: alert.id, sector, type, severity: normalizedSeverity })]
+                );
+            } catch (outboxErr) {
+                console.warn('[Alert Service] Outbox insert skipped:', outboxErr.message);
+            }
         }
 
         if (normalizedSeverity === 'HIGH') {

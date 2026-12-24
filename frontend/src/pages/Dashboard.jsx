@@ -311,8 +311,8 @@ const SectorDossierModal = ({ sector, onClose }) => {
         { label: 'Encryption Layer', value: 'AES-256-GCM' },
         { label: 'Auth Protocol',    value: 'JWT + mTLS' },
         { label: 'Packet Integrity', value: sector.health > 80 ? 'VERIFIED' : 'DEGRADED' },
-        { label: 'Neural Jitter',    value: `${(Math.random() * 0.1 + 0.01).toFixed(3)}%` },
-        { label: 'Latency Offset',   value: `${(Math.random() * 20 + 5).toFixed(1)}ms` },
+        { label: 'Active Incidents', value: `${sector.incidents ?? 0}` },
+        { label: 'Sector Status',    value: sector.health > 80 ? 'OPTIMAL' : 'DEGRADED' },
         { label: 'Entropy (Enc)',    value: '99.98%' },
     ];
 

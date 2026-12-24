@@ -33,7 +33,7 @@ const Alerts = () => {
             if (document.hidden) return;
             controller.abort();
             controller = new AbortController();
-            api.get('/alerts', { signal: controller.signal })
+            api.get('/alerts', { params: { limit: 100 }, signal: controller.signal })
                 .then(response => {
                     setAlerts(response.data.alerts);
                 })
@@ -52,7 +52,7 @@ const Alerts = () => {
     const fetchAlerts = async (signal) => {
         setLoading(true);
         try {
-            const response = await api.get('/alerts', { signal });
+            const response = await api.get('/alerts', { params: { limit: 100 }, signal });
             setAlerts(response.data.alerts);
         } catch (error) {
             if (error.name !== 'CanceledError' && error.code !== 'ERR_CANCELED') {

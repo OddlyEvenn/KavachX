@@ -3,7 +3,8 @@ import pool from '../utils/db.js';
 
 export const getAlerts = async (req, res) => {
     try {
-        const { sector, severity, status } = req.query;
+        const { sector, severity, status, cursor } = req.query;
+        const limit = Math.min(Math.max(parseInt(req.query.limit || '50', 10) || 50, 1), 200);
 
         let queryText = 'SELECT * FROM alerts';
         let conditions = [];
@@ -26,15 +27,24 @@ export const getAlerts = async (req, res) => {
             conditions.push(`status = $${values.length + 1}`);
             values.push(status);
         }
+        if (cursor) {
+            conditions.push(`created_at < $${values.length + 1}`);
+            values.push(cursor);
+        }
 
         if (conditions.length > 0) {
             queryText += ' WHERE ' + conditions.join(' AND ');
         }
 
-        queryText += ' ORDER BY created_at DESC';
+        values.push(limit + 1);
+        queryText += ` ORDER BY created_at DESC, id DESC LIMIT $${values.length}`;
 
         const { rows } = await pool.query(queryText, values);
-        res.json({ success: true, alerts: rows });
+        const hasMore = rows.length > limit;
+        const alerts = hasMore ? rows.slice(0, limit) : rows;
+        const nextCursor = hasMore && alerts.length > 0 ? alerts[alerts.length - 1].created_at : null;
+
+        res.json({ success: true, alerts, nextCursor, hasMore });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }

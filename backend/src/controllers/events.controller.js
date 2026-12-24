@@ -1,4 +1,5 @@
 import * as eventProcessor from '../services/eventProcessor.service.js';
+import { enqueueIngestionEvent } from '../services/ingestionQueue.service.js';
 import pool from '../utils/db.js';
 
 export const ingestEvent = async (req, res) => {
@@ -16,6 +17,8 @@ export const ingestEvent = async (req, res) => {
 
     const peerIp = req.ip || req.socket?.remoteAddress || '127.0.0.1';
     const safeMetadata = metadata && typeof metadata === 'object' && !Array.isArray(metadata) ? metadata : {};
+    const idempotencyKey = req.headers['idempotency-key'] ? String(req.headers['idempotency-key']).slice(0, 128) : null;
+
     // Keep authenticated peer IP separate from any sensor-reported IP so metadata cannot spoof peer identity
     const enhancedMetadata = {
         ...safeMetadata,
@@ -24,11 +27,30 @@ export const ingestEvent = async (req, res) => {
         ip: peerIp
     };
 
-    const result = await eventProcessor.processEvent({
-        sector,
-        type,
-        metadata: enhancedMetadata
-    });
+    const eventPayload = { sector, type, metadata: enhancedMetadata, idempotencyKey };
+
+    // Async Redis Streams path when enabled
+    if (process.env.ASYNC_INGEST === 'true') {
+        const qRes = await enqueueIngestionEvent(eventPayload, idempotencyKey);
+        if (qRes.duplicate) {
+            return res.status(200).json({ success: true, duplicate: true, message: 'Duplicate event ignored (idempotent)' });
+        }
+        if (qRes.saturated) {
+            res.setHeader('Retry-After', '5');
+            return res.status(503).json({ success: false, message: 'Ingestion queue saturated; retry later', backlog: qRes.backlog });
+        }
+        if (qRes.queued) {
+            return res.status(202).json({
+                success: true,
+                queued: true,
+                message: 'Event accepted for asynchronous processing',
+                eventId: qRes.eventId,
+                streamId: qRes.streamId
+            });
+        }
+    }
+
+    const result = await eventProcessor.processEvent(eventPayload);
 
     if (result.success) {
         res.status(201).json({

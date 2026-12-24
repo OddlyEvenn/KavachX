@@ -1,6 +1,6 @@
-import redisClient from '../utils/redisClient.js';
 import pool from '../utils/db.js';
 import { analyzeMetrics } from '../utils/mlClient.js';
+import { recordSlidingWindowEvent } from '../utils/redisWindow.js';
 import { createAlert } from './alert.service.js';
 
 /**
@@ -33,26 +33,15 @@ export const processEvent = async (event) => {
         const storedEvent = eventRows[0];
         console.log(`[Processor] Event stored successfully with ID: ${storedEvent?.id}`);
 
-        // ── Step 2: Update Redis Sliding Window ───────────────────────────────
-        const windowKey = `window:events:${sector}`;
-        console.log(`[Processor] Step 2: Adding to Redis window: ${windowKey}`);
-        const eventData = { type, ip, timestamp, eventId: storedEvent?.id };
-        try {
-            await redisClient.zAdd(windowKey, { score: timestamp, value: JSON.stringify(eventData) });
-            await redisClient.zRemRangeByScore(windowKey, 0, timestamp - 2 * 60 * 1000);
-        } catch (redisErr) {
-            console.error('[Processor] Redis Error (Non-blocking):', redisErr);
-        }
-
-        // ── Step 3: Gather lightweight context from Redis window ───────────────
-        const oneMinuteAgo = timestamp - 60 * 1000;
-        let recentEventsRaw = [];
-        try {
-            recentEventsRaw = await redisClient.zRange(windowKey, oneMinuteAgo, timestamp, { BY: 'SCORE' });
-        } catch (e) {
-            console.warn('[Processor] Redis zRange failed (Non-blocking):', e.message);
-        }
-        const eventRate60s = recentEventsRaw.length;
+        // ── Step 2: Atomic Redis Lua Sliding Window (per sector + source IP) ──
+        const windowRes = await recordSlidingWindowEvent(
+            sector,
+            ip,
+            storedEvent?.id || `${timestamp}-${Math.random()}`,
+            timestamp,
+            60_000
+        );
+        const eventRate60s = windowRes.count;
 
         // ── Step 4: Extract all 36 ML Features from metadata ──────────────────
         // These are the exact features the new ML model was trained on.
