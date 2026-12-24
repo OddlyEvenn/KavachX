@@ -43,6 +43,7 @@ project-audit/
 Universal_Project_Audit_and_Innovation_Prompt.md
 my.sql
 minihpc/**/job-*-outputs.zip
+minihpc/**/job-*-output/
 *.parquet
 splits.zip
 
