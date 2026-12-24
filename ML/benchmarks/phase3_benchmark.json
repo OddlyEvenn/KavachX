@@ -1,0 +1,60 @@
+{
+  "fastapi_onnx": {
+    "single_batch_1": {
+      "warmup": 200,
+      "iterations": 2000,
+      "p50_ms": 8.324,
+      "p95_ms": 39.84,
+      "p99_ms": 151.287,
+      "mean_ms": 14.57,
+      "throughput_req_per_sec": 68.63
+    },
+    "batch_8": {
+      "warmup": 50,
+      "iterations": 500,
+      "p50_ms": 6.744,
+      "p95_ms": 10.002,
+      "p99_ms": 15.475,
+      "mean_ms": 6.995,
+      "throughput_req_per_sec": 142.95
+    },
+    "batch_32": {
+      "warmup": 50,
+      "iterations": 500,
+      "p50_ms": 8.908,
+      "p95_ms": 12.986,
+      "p99_ms": 16.521,
+      "mean_ms": 9.351,
+      "throughput_req_per_sec": 106.94
+    }
+  },
+  "fastapi_native": {
+    "single_batch_1": {
+      "warmup": 200,
+      "iterations": 2000,
+      "p50_ms": 29.788,
+      "p95_ms": 41.098,
+      "p99_ms": 77.297,
+      "mean_ms": 30.253,
+      "throughput_req_per_sec": 33.05
+    },
+    "batch_8": {
+      "warmup": 50,
+      "iterations": 500,
+      "p50_ms": 32.372,
+      "p95_ms": 40.998,
+      "p99_ms": 52.369,
+      "mean_ms": 32.529,
+      "throughput_req_per_sec": 30.74
+    },
+    "batch_32": {
+      "warmup": 50,
+      "iterations": 500,
+      "p50_ms": 38.787,
+      "p95_ms": 51.824,
+      "p99_ms": 66.311,
+      "mean_ms": 39.231,
+      "throughput_req_per_sec": 25.49
+    }
+  }
+}

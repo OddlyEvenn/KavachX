@@ -1,7 +1,8 @@
 import axios from 'axios';
 
-// Points to the ML Flask service /predict endpoint
-const ML_API_URL = process.env.ML_API_URL || 'http://localhost:5000/predict';
+// Points to the ML service (/v2/predict when ML_API_VERSION=v2, or legacy /predict)
+const ML_API_VERSION = process.env.ML_API_VERSION || 'v1';
+const ML_API_URL = process.env.ML_API_URL || (ML_API_VERSION === 'v2' ? 'http://localhost:8000/v2/predict' : 'http://localhost:5000/predict');
 
 /**
  * Sends all 36 raw features to the ML service and returns the parsed response.
@@ -16,7 +17,8 @@ export const analyzeMetrics = async (sector, metrics) => {
     try {
         // Build the 36-feature payload exactly as the ML model expects.
         // Defaults are set to values representing "normal/benign" traffic.
-        const payload = {
+        const isV2 = ML_API_VERSION === 'v2' || ML_API_URL.includes('/v2/');
+        const payload = isV2 ? metrics : {
             // --- Network Traffic Features ---
             packet_count:               metrics.packet_count               ?? 50,
             byte_count:                 metrics.byte_count                 ?? 5000,
@@ -90,9 +92,11 @@ export const analyzeMetrics = async (sector, metrics) => {
             : null; // null severity for normal traffic
 
         return {
+            model_version:       data.model_version        || (isV2 ? '2.0.0' : '1.1.0'),
+            runtime:             data.runtime              || (isV2 ? 'onnx' : 'flask-legacy'),
             is_anomaly:          isAnomaly,
             attack_detected:     isAnomaly,
-            anomaly_score:       parseFloat(data.anomaly_score    ?? 0),
+            anomaly_score:       parseFloat(data.attack_probability ?? data.anomaly_score ?? 0),
             confidence:          parseFloat(data.confidence_score ?? 0),
             attack_type:         attackType,
             attack_category:     data.attack_category      || 'N/A',
@@ -100,7 +104,7 @@ export const analyzeMetrics = async (sector, metrics) => {
             severity:            severity,               // Raw from ML: 'High', 'Medium', 'Low', or null
             risk_score:          parseFloat(data.risk_score ?? 0),
             recommended_action:  data.recommended_action  || 'Monitor',
-            explanation:         `Attack: ${attackType} | Severity: ${data.severity_score || 'N/A'} | Risk: ${data.risk_score ?? 0} | Action: ${data.recommended_action || 'Monitor'}`
+            explanation:         `Model: ${data.model_version || (isV2 ? '2.0.0' : '1.1.0')} | Attack: ${attackType} | Severity: ${data.severity_score || 'N/A'} | Risk: ${data.risk_score ?? 0} | Action: ${data.recommended_action || 'Monitor'}`
         };
 
     } catch (error) {

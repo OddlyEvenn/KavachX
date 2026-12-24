@@ -48,3 +48,4 @@ splits.zip
 
 *.joblib
 optuna_*.db
+*.onnx
