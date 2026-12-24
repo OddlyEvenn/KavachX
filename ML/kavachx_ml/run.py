@@ -42,7 +42,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument(
         "--task",
         required=True,
-        choices=["prepare", "validate", "smoke", "train", "tune", "calibrate", "evaluate", "phase2_all"],
+        choices=["prepare", "validate", "smoke", "train", "tune", "calibrate", "evaluate", "phase2_all", "phase5_7_unified"],
     )
     parser.add_argument("--config", required=True, help="Path to YAML config")
     parser.add_argument("--data-dir", required=True, help="Mounted dataset input directory")
@@ -210,6 +210,20 @@ def run_pipeline(args: argparse.Namespace) -> int:
                 max_eval_rows=max_eval,
             )
 
+    elif args.task == "phase5_7_unified":
+        from kavachx_ml.phase5_7_unified import run_phase5_7_unified
+
+        run_phase5_7_unified(
+            data_dir=data_dir,
+            output_dir=output_dir,
+            threads=args.threads,
+            seed=args.seed,
+            max_train_rows=args.max_train_rows or cfg.get("max_train_rows", 1_500_000),
+            max_eval_rows=args.max_eval_rows or cfg.get("max_eval_rows", 500_000),
+            replication_seeds=cfg.get("replication_seeds", [42, 43, 44]),
+            alpha=float(cfg.get("conformal_alpha", 0.05)),
+        )
+
     elif args.task == "phase2_all":
         tune_families = cfg.get("tune_families", ["lightgbm", "xgboost"])
         n_trials = args.n_trials or int(cfg.get("n_trials", 20))
@@ -252,6 +266,20 @@ def run_pipeline(args: argparse.Namespace) -> int:
                 seed=args.seed,
                 max_eval_rows=max_eval,
             )
+
+    elif args.task == "phase5_7_unified":
+        from kavachx_ml.phase5_7_unified import run_phase5_7_unified
+
+        run_phase5_7_unified(
+            data_dir=data_dir,
+            output_dir=output_dir,
+            threads=args.threads,
+            seed=args.seed,
+            max_train_rows=args.max_train_rows or cfg.get("max_train_rows", 1_500_000),
+            max_eval_rows=args.max_eval_rows or cfg.get("max_eval_rows", 500_000),
+            replication_seeds=cfg.get("replication_seeds", [42, 43, 44]),
+            alpha=float(cfg.get("conformal_alpha", 0.05)),
+        )
 
     run_manifest = {
         "task": args.task,

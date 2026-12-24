@@ -1,0 +1,4 @@
+Dataset already staged on miniHPC from Phase 01 Job-2:
+- Dataset name: splits.zip (466 MB)
+- Contains: train.parquet, validation.parquet, calibration.parquet, test.parquet
+- No new dataset download or upload is needed. Simply select/attach splits.zip in the Datasets dropdown.

@@ -1,0 +1,19 @@
+=== MiniHPC Job Submission Fields (Phase 05 + Phase 07 Unified Run) ===
+
+01 / Code & data
+- Run name: kavachx-phase5-7-unified
+- Project: kavach-x
+- Code version: Upload kavachx_p05_p07_unified.zip (from minihpc/phase5_7_unified/)
+- Runtime environment: Auto (from requirements.txt / isolated venv)
+- Datasets (optional): Attach splits.zip (already staged on miniHPC from Phase 01)
+- Entrypoint argument array:
+["python", "run.py", "--task", "phase5_7_unified", "--config", "configs/phase5_7_unified.yaml", "--data-dir", "/data", "--output-dir", "/outputs/phase5_7_unified", "--threads", "28"]
+
+02 / Resource requirements
+- GPUs: 0
+- CPU: 1
+- Cores: 28
+- RAM (GB): 16
+- Time (dd:hh:mm:ss): 00:02:00:00
+- Partition: batch — standard (max 24h, 2 GPUs)
+- Advanced checkbox: Unchecked

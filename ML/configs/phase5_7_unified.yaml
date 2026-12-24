@@ -1,0 +1,8 @@
+dataset: ciciot2023
+conformal_alpha: 0.05
+max_train_rows: 1500000
+max_eval_rows: 500000
+replication_seeds:
+  - 42
+  - 43
+  - 44
